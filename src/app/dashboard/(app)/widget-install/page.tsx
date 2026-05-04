@@ -54,11 +54,9 @@ export default async function WidgetInstallPage() {
 
     const baseUrl = getBaseUrl();
 
-    const embedCode = `<!-- Kalibri Restoration Lead Widget -->
-<div id="kalibri-restoration-widget"></div>
-
-<script
-  src="${baseUrl}/widget/kalibri-restoration-widget.js?key=${widgetKey}"
+    const embedCode = `<script
+  src="${baseUrl}/widget/kalibri-widget.js"
+  data-widget-key="${widgetKey}"
   defer
 ></script>`;
 

@@ -44,7 +44,7 @@ export function AppHeader() {
                             KALIBRI STUDIOS
                         </span>
                         <span className="text-white/60 tracking-widest text-xs font-medium">
-                            RESTORATION SERVICE LEAD GENERATION CHATBOT
+                            KALIBRI FRONT DESK ASSISTANT
                         </span>
                     </div>
                 </div>

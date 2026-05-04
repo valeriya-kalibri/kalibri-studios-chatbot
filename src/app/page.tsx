@@ -2,8 +2,7 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppFooter } from "@/components/layout/app-footer";
 import { createClient } from "@/lib/supabase/server";
 import { HeroCTA } from "@/components/get-started-cta";
-import { MessageSquare, BarChart3 } from "lucide-react";
-import { RestorationWidget } from "@/components/chat-widget/restoration-widget";
+import { BarChart3 } from "lucide-react";
 
 export default async function WelcomePage({
   searchParams,
@@ -45,37 +44,36 @@ export default async function WelcomePage({
         {/* Pitch section */}
         <section className="pt-10 pb-6 text-center space-y-3 max-w-3xl mx-auto">
             <p className="text-sm text-muted-foreground">
-              Restoration emergencies don&apos;t follow business hours. When a homeowner discovers
-              water damage at midnight, they search Google, contact several companies, and hire
-              whoever responds first.
+              Most businesses lose website visitors before anyone on their team knows they existed.
             </p>
             <p className="text-sm text-muted-foreground">
-              This platform installs a{" "}
-              <strong className="font-semibold text-foreground">conversational intake assistant</strong>{" "}
-              on your website that engages visitors the moment they arrive, qualifies the situation,
-              and captures their full contact details — then sends your team an instant SMS alert so
-              you can respond before a competitor does.
+              A potential client lands on your page, looks around, gets no response, and moves on.
+              No call. No form submission. No trace they were ever there.
+            </p>
+            <p className="text-sm font-semibold text-foreground">
+              Kali changes that.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              The moment a visitor arrives on your website, Kali opens a conversation — naturally,
+              like a front desk assistant who&apos;s always at their desk. It answers questions about
+              your business, learns what the visitor needs, and collects their contact information
+              before they leave.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              When someone&apos;s ready to talk, Kali sends your team an instant alert and offers to
+              book a call on the spot.
             </p>
             <p className="text-sm font-medium text-foreground">
-              No forms. No hold times. No missed leads.
+              No forms. No hold times. No missed opportunities.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Your website gets traffic. Kali makes sure it turns into conversations.
             </p>
         </section>
 
-        {/* Feature cards */}
-        <section className="pt-4 pb-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-xl border bg-white p-6 shadow-sm space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                <MessageSquare className="h-5 w-5 text-primary" />
-              </div>
-              <div className="text-base font-bold text-foreground">Live Demo Widget</div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Experience exactly what your website visitors see — a fast, conversational intake that captures name, phone, location, and damage type in under 30 seconds. No forms. No friction.
-            </p>
-          </div>
-
-          <div className="rounded-xl border bg-white p-6 shadow-sm space-y-3">
+        {/* Feature card */}
+        <section className="pt-4 pb-12">
+          <div className="rounded-xl border bg-white p-6 shadow-sm space-y-3 max-w-lg mx-auto">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                 <BarChart3 className="h-5 w-5 text-primary" />
@@ -83,28 +81,8 @@ export default async function WelcomePage({
               <div className="text-base font-bold text-foreground">Full Lead Capture System</div>
             </div>
             <p className="text-sm text-muted-foreground">
-              Get a fully installed, branded chatbot widget on your website — with a real-time lead dashboard, instant SMS alerts for emergencies, and 24/7 automated intake. No tech team required.
+              Get a fully installed, branded chatbot on your website — with a real-time lead dashboard, instant alerts, and 24/7 automated intake. No tech team required.
             </p>
-          </div>
-        </section>
-
-        {/* Demo widget — centered */}
-        <section id="demo" className="pb-12">
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-8 py-8">
-            <div className="mx-auto max-w-lg">
-              <div className="text-center mb-6 space-y-2">
-                <h2 className="text-xl font-bold text-foreground">Try the Demo</h2>
-                <p className="text-sm text-muted-foreground">
-                  This is exactly what website visitors see. Takes ~30 seconds and captures name, phone, and location.
-                </p>
-              </div>
-              <div className="rounded-xl border bg-white p-5 shadow-sm">
-                <RestorationWidget mode="demo" variant="embedded" />
-                <p className="mt-3 text-xs text-center text-muted-foreground">
-                  Demo mode: Call/Text buttons are preview-only. Live mode uses the business number from Settings.
-                </p>
-              </div>
-            </div>
           </div>
         </section>
 

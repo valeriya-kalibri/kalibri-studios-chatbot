@@ -1,11 +1,13 @@
 export const STEP_LABELS: Record<string, string> = {
-    q1_inquiry: "Issue Type",
-    q2_timing: "Is it happening now?",
-    q3_location: "Location",
-    q4_contact: "Contact Details",
-    q5_description: "Damage Description",
+    load_client_config:    "Client config loaded",
+    classify_intent:       "Intent classified",
+    rag_search:            "Knowledge base searched",
+    inject_booking_context: "Booking context set",
+    collect_contact_info:  "Contact info collected",
+    generate_response:     "Response generated",
+    log_to_supabase:       "Session logged",
 };
 
 export function getStepLabel(step: string): string {
-    return STEP_LABELS[step] ?? step;
+    return STEP_LABELS[step] ?? step.replace(/_/g, " ");
 }

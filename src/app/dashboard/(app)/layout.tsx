@@ -55,7 +55,12 @@ export default async function DashboardAppLayout({
     return (
         <div className="min-h-screen bg-muted/30 flex flex-col">
             <AppHeader />
-            <DashboardShell sidebar={<DashboardNav isAdmin={isAdmin} />}>
+            <div className="border-b bg-background">
+                <div className="mx-auto flex max-w-6xl items-center px-4 py-2">
+                    <DashboardNav isAdmin={isAdmin} />
+                </div>
+            </div>
+            <DashboardShell>
                 {children}
             </DashboardShell>
             <AppFooter />

@@ -1,6 +1,8 @@
 export const LEAD_STATUSES = [
-    "lead_captured",
-    "lead_not_captured",
+    "new",
+    "contacted",
+    "closed",
+    "lost",
 ] as const;
 
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
@@ -10,15 +12,16 @@ export function isLeadStatus(x: unknown): x is LeadStatus {
 }
 
 export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
-    lead_captured: "Lead captured",
-    lead_not_captured: "Lead not captured",
+    new: "New",
+    contacted: "Contacted",
+    closed: "Closed",
+    lost: "Lost",
 };
 
 export const ACTION_OUTCOMES = [
-    "call_initiated",
+    "booking_link_sent",
     "callback_requested",
-    "sms_initiated",
-    "unknown",
+    "info_only",
 ] as const;
 
 export type ActionOutcome = (typeof ACTION_OUTCOMES)[number];
@@ -28,8 +31,7 @@ export function isActionOutcome(x: unknown): x is ActionOutcome {
 }
 
 export const ACTION_OUTCOME_LABEL: Record<ActionOutcome, string> = {
-    call_initiated: "Call initiated",
+    booking_link_sent: "Booking link sent",
     callback_requested: "Callback requested",
-    sms_initiated: "SMS initiated",
-    unknown: "Unknown",
+    info_only: "Info only",
 };

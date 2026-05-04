@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# python
+chatbot/.venv/
+chatbot/__pycache__/
+chatbot/**/__pycache__/
+*.pyc

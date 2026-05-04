@@ -11,7 +11,7 @@ export default async function OnboardingPage() {
 
     const { data: profile } = await supabase
         .from("profiles")
-        .select("email, full_name, business_name, business_phone, business_description, onboarding_completed")
+        .select("email, full_name, business_name, business_phone, business_description, onboarding_completed, services_offered, booking_url, website_url, website_platform, widget_install_preference, primary_color, business_hours")
         .eq("id", auth.user.id)
         .maybeSingle();
 
@@ -21,7 +21,6 @@ export default async function OnboardingPage() {
 
     return (
         <div className="space-y-5">
-            {/* Banner */}
             <div className="rounded-xl bg-primary px-6 py-5 text-white flex items-center justify-between">
                 <div>
                     <p className="text-xs font-semibold tracking-widest text-white/60 uppercase mb-1">
@@ -29,7 +28,7 @@ export default async function OnboardingPage() {
                     </p>
                     <h1 className="text-2xl font-bold tracking-tight">Let&apos;s get you set up</h1>
                     <p className="mt-1 text-sm text-white/70">
-                        Tell us about your business so we can personalise your lead capture chatbot.
+                        Tell us about your business so we can build your chatbot.
                     </p>
                 </div>
                 <div className="hidden sm:flex h-12 w-12 items-center justify-center rounded-xl bg-white/10">
@@ -40,10 +39,19 @@ export default async function OnboardingPage() {
             <OnboardingForm
                 email={email}
                 initial={{
-                    full_name: profile?.full_name ?? "",
-                    business_name: profile?.business_name ?? "",
-                    phone: profile?.business_phone ?? "",
-                    business_description: profile?.business_description ?? "",
+                    full_name:                 profile?.full_name            ?? "",
+                    phone:                     profile?.business_phone       ?? "",
+                    business_name:             profile?.business_name        ?? "",
+                    business_description:      profile?.business_description ?? "",
+                    services_offered:          profile?.services_offered     ?? [],
+                    booking_url:               profile?.booking_url          ?? "",
+                    website_url:               profile?.website_url          ?? "",
+                    website_platform:          profile?.website_platform     ?? "",
+                    widget_install_preference: profile?.widget_install_preference ?? "",
+                    primary_color:             profile?.primary_color        ?? "",
+                    business_hours:            profile?.business_hours
+                        ? JSON.stringify(profile.business_hours)
+                        : null,
                 }}
             />
         </div>

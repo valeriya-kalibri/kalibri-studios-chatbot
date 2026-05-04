@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -23,45 +22,31 @@ export function DashboardNav({ isAdmin = false }: DashboardNavProps) {
     const pathname = usePathname();
 
     const items = [
-        { href: "/dashboard", label: "Dashboard", kind: "outline" as const },
-        { href: "/dashboard/chat", label: "Chat Logs", kind: "primary" as const },
-        { href: "/dashboard/analytics", label: "Analytics", kind: "outline" as const },
-        { href: "/dashboard/leads", label: "Leads", kind: "outline" as const },
-        { href: "/dashboard/widget-install", label: "Widget", kind: "outline" as const },
-        { href: "/dashboard/settings", label: "Settings", kind: "outline" as const },
+        { href: "/dashboard", label: "Dashboard" },
+        { href: "/dashboard/chat", label: "Chat Logs" },
+        { href: "/dashboard/analytics", label: "Analytics" },
+        { href: "/dashboard/leads", label: "Leads" },
+        { href: "/dashboard/widget-install", label: "Widget" },
+        { href: "/dashboard/knowledge", label: "Knowledge" },
+        { href: "/dashboard/settings", label: "Settings" },
     ];
 
     return (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-row items-center gap-1">
             {items.map((item) => {
-                const spacerAfter = item.href === "/dashboard/chat";
                 const active = isActive(pathname, item.href);
-
-                const variant = active ? "default" : "outline";
-
                 return (
-                    <React.Fragment key={item.href}>
-                        <Button asChild variant={variant}>
-                            <Link href={item.href}>{item.label}</Link>
-                        </Button>
-
-                        {spacerAfter ? <div className="h-2" /> : null}
-                    </React.Fragment>
+                    <Button key={item.href} asChild variant={active ? "default" : "outline"}>
+                        <Link href={item.href}>{item.label}</Link>
+                    </Button>
                 );
             })}
 
             {isAdmin ? (
-                <>
-                    <div className="h-2" />
-
-                    <Button asChild variant={isActive(pathname, "/admin") ? "default" : "outline"}>
-                        <Link href="/admin">Admin</Link>
-                    </Button>
-
-                    
-                </>
+                <Button asChild variant={isActive(pathname, "/admin") ? "default" : "outline"}>
+                    <Link href="/admin">Admin</Link>
+                </Button>
             ) : null}
-
         </div>
     );
 }

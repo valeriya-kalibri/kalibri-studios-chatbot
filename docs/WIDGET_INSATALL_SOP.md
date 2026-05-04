@@ -1,4 +1,4 @@
-# Widget Install (Client + Internal) — Kalibri Restoration Lead Widget
+# Widget Install (Client + Internal) — Kalibri Studios Chatbot Widget
 
 ## What the client receives
 The client gets a single embed snippet from:
@@ -17,7 +17,7 @@ It’s a public identifier (NOT a secret like a password).
 Its job is to let the public widget load the correct business configuration (phone/name) and attribute events to the right client.
 
 The embed code includes:
-`/widget/kalibri-restoration-widget.js?key=YOUR_WIDGET_KEY`
+`/widget/kalibri-widget.js?key=YOUR_WIDGET_KEY`
 
 So the key is already “baked in” for the client.
 

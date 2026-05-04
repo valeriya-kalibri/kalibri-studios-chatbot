@@ -3,28 +3,34 @@
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
+type Props = {
+    services: string[];
+};
+
 const TYPES = [
-    { value: "", label: "All" },
-    { value: "water", label: "Water" },
-    { value: "fire", label: "Fire" },
-    { value: "mold", label: "Mold" },
-    { value: "not_sure", label: "Not sure" },
+    { value: "",                 label: "All" },
+    { value: "rag_question",     label: "Knowledge Base" },
+    { value: "booking",          label: "Booking" },
+    { value: "talk_to_human",    label: "Talk to Human" },
+    { value: "general_question", label: "General Q" },
+    { value: "off_topic",        label: "Off Topic" },
 ] as const;
 
 const DATES = [
-    { value: "", label: "All time" },
-    { value: "today", label: "Today" },
-    { value: "week", label: "This week" },
-    { value: "month", label: "This month" },
+    { value: "",       label: "All time" },
+    { value: "today",  label: "Today" },
+    { value: "week",   label: "This week" },
+    { value: "month",  label: "This month" },
 ] as const;
 
-export function ChatFilters() {
+export function ChatFilters({ services }: Props) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
-    const activeType = searchParams.get("type") ?? "";
-    const activeDate = searchParams.get("date") ?? "";
+    const activeType    = searchParams.get("type")    ?? "";
+    const activeDate    = searchParams.get("date")    ?? "";
+    const activeService = searchParams.get("service") ?? "";
 
     const set = useCallback(
         (key: string, value: string) => {
@@ -39,46 +45,50 @@ export function ChatFilters() {
         [router, pathname, searchParams]
     );
 
+    const filterBtn = (active: boolean) =>
+        `rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+            active
+                ? "border-primary bg-primary text-white"
+                : "border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-foreground"
+        }`;
+
     return (
         <div className="flex flex-wrap gap-4">
-            {/* Inquiry type */}
+            {/* Intent */}
             <div className="space-y-1.5">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Damage type
-                </p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Intent</p>
                 <div className="flex flex-wrap gap-1.5">
                     {TYPES.map(({ value, label }) => (
-                        <button
-                            key={value}
-                            onClick={() => set("type", value)}
-                            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                                activeType === value
-                                    ? "border-primary bg-primary text-white"
-                                    : "border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                            }`}
-                        >
+                        <button key={value} onClick={() => set("type", value)} className={filterBtn(activeType === value)}>
                             {label}
                         </button>
                     ))}
                 </div>
             </div>
 
-            {/* Date range */}
+            {/* Service — only shown when the client has services configured */}
+            {services.length > 0 && (
+                <div className="space-y-1.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Service</p>
+                    <div className="flex flex-wrap gap-1.5">
+                        <button onClick={() => set("service", "")} className={filterBtn(activeService === "")}>
+                            All
+                        </button>
+                        {services.map((s) => (
+                            <button key={s} onClick={() => set("service", s)} className={filterBtn(activeService === s)}>
+                                {s}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Date */}
             <div className="space-y-1.5">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Date
-                </p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Date</p>
                 <div className="flex flex-wrap gap-1.5">
                     {DATES.map(({ value, label }) => (
-                        <button
-                            key={value}
-                            onClick={() => set("date", value)}
-                            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                                activeDate === value
-                                    ? "border-primary bg-primary text-white"
-                                    : "border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                            }`}
-                        >
+                        <button key={value} onClick={() => set("date", value)} className={filterBtn(activeDate === value)}>
                             {label}
                         </button>
                     ))}
