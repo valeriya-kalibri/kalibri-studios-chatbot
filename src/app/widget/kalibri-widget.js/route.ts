@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 export async function GET() {
   let apiBase = process.env.NEXT_PUBLIC_CHATBOT_API_URL?.replace(/\/$/, '') ?? '';
   if (apiBase && !/^https?:\/\//.test(apiBase)) apiBase = 'https://' + apiBase;
+  apiBase = apiBase.replace(/^http:\/\//, 'https://');
 
   const js = buildWidgetJs(apiBase);
 
