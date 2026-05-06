@@ -29,10 +29,10 @@ export default async function WelcomePage({
       <section className="bg-primary text-white pt-8 pb-12 px-4">
         <div className="mx-auto max-w-3xl text-center space-y-4">
           <h1 className="text-xl md:text-2xl font-bold uppercase tracking-wide leading-snug">
-            Capture Emergency Leads. 24/7. Automated.
+            Turn Website Visitors Into Leads. 24/7. Automatically.
           </h1>
           <p className="text-white/80 text-sm md:text-base max-w-lg mx-auto">
-            Know which restoration emergencies are happening right now — and ensure your team responds before the competition does.
+            Kali greets every visitor, answers their questions, and captures their contact info — so you never miss a potential client, day or night.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
             <HeroCTA isAuthed={isAuthed} />
@@ -92,10 +92,10 @@ export default async function WelcomePage({
           <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-5 shadow-sm space-y-3">
             <div className="text-xs font-bold uppercase tracking-widest text-primary">Why this exists</div>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Missed calls are missed jobs — most homeowners call 2–3 companies and go with whoever answers first</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Emergencies can't wait for a callback — water damage spreads by the hour</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Contact forms convert poorly — visitors abandon them before hitting submit</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>After-hours leads vanish — no one checks the inbox until morning</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Most visitors leave without reaching out — no call, no form, no trace they were ever there</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Contact forms have high abandon rates — people get distracted and never hit submit</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Businesses lose leads after hours — no one is watching the inbox at midnight</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Every unanswered visitor is revenue that went to a competitor who responded faster</li>
             </ul>
           </div>
 
@@ -103,10 +103,10 @@ export default async function WelcomePage({
           <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-5 shadow-sm space-y-3">
             <div className="text-xs font-bold uppercase tracking-widest text-primary">Who it&apos;s for</div>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Water restoration companies dealing with floods, burst pipes, and sewage</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Fire &amp; smoke restoration teams handling post-fire cleanup</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Mold remediation specialists</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Any emergency home service that needs to respond fast and win the job before a competitor does</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Service businesses that rely on inbound leads from their website</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Agencies and consultants who want a smarter, always-on first touchpoint</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Any business that wants to convert more of the traffic they&apos;re already getting</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Teams who are tired of losing warm leads to slow or missed follow-up</li>
             </ul>
           </div>
 
@@ -114,10 +114,10 @@ export default async function WelcomePage({
           <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-5 shadow-sm space-y-3">
             <div className="text-xs font-bold uppercase tracking-widest text-primary">How it works</div>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Visitor lands on your site — the widget appears immediately, no click required</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>AI walks them through a short conversation: damage type, urgency, location, and contact info</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>You receive an instant SMS alert with the full lead details</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Everything is logged in your dashboard — even if it comes in at 3am</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Visitor lands on your site — Kali appears immediately and opens a conversation</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>It answers questions about your business using your own knowledge base</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>It collects the visitor&apos;s name, phone, and email naturally — through conversation, not a form</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>You get an instant alert and everything is logged in your dashboard</li>
             </ul>
           </div>
 
@@ -125,11 +125,11 @@ export default async function WelcomePage({
           <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-5 shadow-sm space-y-3">
             <div className="text-xs font-bold uppercase tracking-widest text-primary">What you get</div>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Captured leads around the clock — even after hours and on weekends</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Instant SMS alerts for high-urgency emergencies</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Full lead dashboard with contact info, damage type, and conversation history</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Follow-up tracking so no lead slips through the cracks</li>
-              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Fewer lost emergencies — and a real edge over competitors still using forms</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>A branded AI chatbot installed on your website — no tech team required</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Lead capture around the clock — weekends and after hours included</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>Instant SMS alerts when a visitor is ready to connect</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>A lead dashboard with contact info, conversation history, and follow-up tracking</li>
+              <li className="flex gap-2"><span className="text-primary/50 shrink-0">·</span>More conversions from the traffic you&apos;re already paying for</li>
             </ul>
           </div>
         </section>

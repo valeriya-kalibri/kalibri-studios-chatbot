@@ -5,8 +5,8 @@ import "./globals.css";
 
 
 export const metadata: Metadata = {
-  title: "Kalibri - Restoration Lead Capture",
-  description: "AI-powered lead capture chatbot for restoration and emergency home service businesses.",
+  title: "Kalibri - AI Lead Capture Chatbot",
+  description: "AI-powered lead capture chatbot for any business. Convert website visitors into leads with 24/7 automated chat.",
 };
 
 // comment: this initiate the font that was imported from google fonts 
