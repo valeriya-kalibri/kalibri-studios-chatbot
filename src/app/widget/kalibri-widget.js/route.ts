@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 
 export async function GET() {
-  const apiBase = process.env.NEXT_PUBLIC_CHATBOT_API_URL?.replace(/\/$/, '') ?? '';
+  let apiBase = process.env.NEXT_PUBLIC_CHATBOT_API_URL?.replace(/\/$/, '') ?? '';
+  if (apiBase && !/^https?:\/\//.test(apiBase)) apiBase = 'https://' + apiBase;
 
   const js = buildWidgetJs(apiBase);
 
@@ -28,6 +29,9 @@ function buildWidgetJs(apiBase: string): string {
   // Allow per-embed API override (useful for local testing / staging)
   var apiOverride = script && script.getAttribute('data-api-url');
   if (apiOverride) API_BASE = apiOverride.replace(/\\/$/, '');
+
+  // Ensure API_BASE is always an absolute URL — guards against missing protocol in env var
+  if (API_BASE && !/^https?:\\/\\//.test(API_BASE)) API_BASE = 'https://' + API_BASE;
 
   var SESSION_KEY = 'kalibri_session_' + widgetKey;
 
