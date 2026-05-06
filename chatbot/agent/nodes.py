@@ -328,6 +328,10 @@ async def generate_response(state: AgentState) -> dict:
     llm = _chat_model(temperature=0.7)
     booking_url = state.get("booking_url", "")
 
+    # Count prior bot replies to pace the booking nudge (every 3rd answer only)
+    ai_message_count = sum(1 for m in state.get("messages", []) if isinstance(m, AIMessage))
+    should_nudge = ai_message_count >= 2 and ai_message_count % 3 == 2
+
     context_parts: list[str] = []
 
     def _missing_fields(s: AgentState) -> list[str]:
@@ -349,11 +353,12 @@ async def generate_response(state: AgentState) -> dict:
     if state.get("rag_results"):
         chunks = "\n---\n".join(r.get("content", "") for r in state["rag_results"])
         context_parts.append(f"Relevant knowledge base content:\n{chunks}")
-        context_parts.append(
-            "After answering, close with one brief soft offer — invite them to book a consultation "
-            "or request a callback. Never say 'discuss on the phone' or imply an immediate connection. "
-            "One sentence only — not pushy."
-        )
+        if should_nudge:
+            context_parts.append(
+                "After answering, close with one brief soft offer — invite them to book a consultation "
+                "or request a callback. Never say 'discuss on the phone' or imply an immediate connection. "
+                "One sentence only — not pushy."
+            )
     elif intent in ("about_company", "service_inquiry"):
         context_parts.append(
             f"No relevant information found in the knowledge base. "
@@ -407,8 +412,9 @@ async def generate_response(state: AgentState) -> dict:
                 )
 
     if (
-        len(state.get("messages", [])) >= 3
+        should_nudge
         and not state.get("contact_collected")
+        and not state.get("rag_results")  # already handled above for RAG turns
         and intent not in ("booking", "talk_to_human", "off_topic", "booking_clicked", "general_question")
     ):
         context_parts.append(

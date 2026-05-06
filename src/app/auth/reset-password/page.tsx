@@ -77,7 +77,8 @@ export default function ResetPasswordPage() {
             const { error } = await supabase.auth.updateUser({ password });
             if (error) { setError(error.message); return; }
             setSuccess(true);
-            setTimeout(() => { router.replace("/dashboard"); }, 1200);
+            await supabase.auth.signOut();
+            setTimeout(() => { router.replace("/"); }, 1200);
         } finally {
             setLoading(false);
         }
@@ -111,7 +112,7 @@ export default function ResetPasswordPage() {
                         <p className="text-sm text-muted-foreground">Loading…</p>
                     ) : success ? (
                         <p className="text-sm text-muted-foreground">
-                            Password updated successfully. Redirecting…
+                            Password updated successfully. Redirecting to login…
                         </p>
                     ) : (
                         <form onSubmit={onSubmit} className="space-y-4">

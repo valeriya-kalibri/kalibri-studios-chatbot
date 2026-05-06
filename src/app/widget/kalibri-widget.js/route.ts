@@ -180,8 +180,12 @@ function buildWidgetJs(apiBase: string): string {
 
       if (role === 'bot') {
         if (usedBookingLink && bookingUrl) {
-          // Strip the raw URL from display text, show styled CTA instead
-          var cleanText = text.split(bookingUrl).join('').replace(/ {2,}/g, ' ').trim();
+          // Strip markdown [label](url) links and any bare URL, show styled CTA instead
+          var cleanText = text
+            .replace(/\\[[^\\]]*\\]\\([^)]*\\)/g, '')
+            .split(bookingUrl).join('')
+            .replace(/ {2,}/g, ' ')
+            .trim();
           bubble.innerHTML = cleanText ? linkifySafe(cleanText) : '';
         } else {
           bubble.innerHTML = linkifySafe(text);

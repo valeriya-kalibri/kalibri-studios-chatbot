@@ -45,3 +45,6 @@ chatbot/.venv/
 chatbot/__pycache__/
 chatbot/**/__pycache__/
 *.pyc
+
+# internal docs
+/docs
