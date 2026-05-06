@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import {
     MessageSquare, ArrowRight, Tag,
-    BookOpen, Calendar, PhoneCall, MessageCircle, MinusCircle,
+    Building2, Layers, Calendar, PhoneCall, MessageCircle, MinusCircle,
 } from "lucide-react";
 import { ChatFilters } from "./_components/chat-filters";
 
@@ -14,13 +14,15 @@ type ChatSessionRow = {
     service_topic: string | null;
     outcome: string | null;
     follow_up_status: string | null;
+    lead_name: string | null;
 };
 
 type BadgeStyle = { label: string; className: string };
 
 function inquiryBadge(value: string | null): BadgeStyle & { icon: React.ElementType } {
     switch (value) {
-        case "rag_question":     return { label: "Knowledge Base",   className: "bg-blue-50 text-blue-700 border-blue-200",        icon: BookOpen };
+        case "about_company":    return { label: "About Us",         className: "bg-indigo-50 text-indigo-700 border-indigo-200",   icon: Building2 };
+        case "service_inquiry":  return { label: "Service Inquiry",  className: "bg-blue-50 text-blue-700 border-blue-200",          icon: Layers };
         case "booking":          return { label: "Booking",          className: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: Calendar };
         case "talk_to_human":    return { label: "Talk to Human",    className: "bg-purple-50 text-purple-700 border-purple-200",   icon: PhoneCall };
         case "general_question": return { label: "General Question", className: "bg-slate-50 text-slate-700 border-slate-200",     icon: MessageCircle };
@@ -92,7 +94,7 @@ export default async function ChatPage({
         (() => {
             let q = supabase
                 .from("chat_sessions")
-                .select("id, created_at, inquiry_type, service_topic, outcome, follow_up_status")
+                .select("id, created_at, inquiry_type, service_topic, outcome, follow_up_status, lead_name")
                 .order("created_at", { ascending: false })
                 .limit(50);
 
@@ -181,13 +183,13 @@ export default async function ChatPage({
                                     <MessageSquare className="h-3.5 w-3.5 text-primary" />
                                 </div>
 
-                                {/* Session ID + date */}
+                                {/* Name / session ID + date */}
                                 <div className="w-36 shrink-0">
-                                    <div className="text-sm font-semibold text-foreground font-mono">
-                                        {s.id.slice(0, 8)}
+                                    <div className="text-sm font-semibold text-foreground truncate">
+                                        {s.lead_name ?? "Unknown Visitor"}
                                     </div>
-                                    <div className="text-[11px] text-muted-foreground">
-                                        {new Date(s.created_at).toLocaleString()}
+                                    <div className="text-[11px] text-muted-foreground font-mono">
+                                        {s.id.slice(0, 8)} · {new Date(s.created_at).toLocaleString()}
                                     </div>
                                 </div>
 

@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppHeader } from "@/components/layout/app-header";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { DashboardNav } from "@/components/layout/dashboard-nav";
 
 export default async function OnboardingLayout({
     children,
@@ -22,7 +21,7 @@ export default async function OnboardingLayout({
         <div className="min-h-screen bg-muted/30">
             <AppHeader />
 
-            <DashboardShell sidebar={<DashboardNav />}>
+            <DashboardShell>
                 {children}
             </DashboardShell>
         </div>

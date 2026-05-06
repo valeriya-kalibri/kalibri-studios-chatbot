@@ -29,7 +29,7 @@ export function SystemExplainer() {
             {open && (
                 <div className="border-t bg-white px-5 py-4">
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                        Your AI chatbot greets every visitor the moment they land on your website — no forms, no waiting. It walks them through a short conversation to find out what type of damage they have, how urgent it is, and captures their name, phone, email, and location. High-urgency leads trigger an instant SMS alert to your team. Every conversation is logged here so nothing slips through the cracks, whether it arrives at 2pm or 2am. On each lead you can set a follow-up status — New, Called, Voicemail, Scheduled, or Closed — and leave a private note so you always know exactly where things stand when you check back in.
+                        Your AI assistant greets every visitor the moment they open the chat widget — answering questions about your business and services using your knowledge base, around the clock. When a visitor is ready to take the next step, the assistant collects their name, phone number, and email through natural conversation, then asks whether they'd prefer a callback from your team or to book a time directly. Every conversation is logged here so nothing slips through, whether it comes in at 2pm or 2am. When a lead is captured you'll receive an email alert so you can act quickly. On each conversation you can set a follow-up status — New, Called, Voicemail, Scheduled, or Closed — and leave a private note so you always know exactly where things stand when you check back in.
                     </p>
                 </div>
             )}

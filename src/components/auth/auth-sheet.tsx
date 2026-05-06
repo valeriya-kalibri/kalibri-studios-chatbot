@@ -6,8 +6,6 @@ import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogClose, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { createClient } from "@/lib/supabase/browser";
-
 import LoginForm from "@/components/auth/login-form";
 import RegisterForm from "@/components/auth/register-form";
 
@@ -20,7 +18,6 @@ type AuthSheetProps = {
 };
 
 function ForgotPasswordForm({ onBackToLogin }: { onBackToLogin: () => void }) {
-    const supabase = React.useMemo(() => createClient(), []);
     const [email, setEmail] = React.useState("");
     const [loading, setLoading] = React.useState(false);
     const [msg, setMsg] = React.useState<string | null>(null);
@@ -35,12 +32,15 @@ function ForgotPasswordForm({ onBackToLogin }: { onBackToLogin: () => void }) {
         if (!trimmed) { setError("Enter your email."); return; }
 
         setLoading(true);
-        const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
-            redirectTo: `${window.location.origin}/auth/reset-password`,
+        const res = await fetch("/api/auth/send-reset-email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: trimmed }),
         });
+        const json = await res.json();
         setLoading(false);
 
-        if (error) { setError(error.message); return; }
+        if (!res.ok) { setError(json.error ?? "Something went wrong."); return; }
         setMsg("Password reset email sent. Check your inbox.");
     }
 

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Widget Test Page</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f5f5;
+      color: #1a1a1a;
+    }
+    .hero {
+      max-width: 760px;
+      margin: 80px auto;
+      padding: 0 24px;
+    }
+    h1 { font-size: 2rem; margin-bottom: 12px; }
+    p  { font-size: 1rem; line-height: 1.7; color: #555; max-width: 540px; }
+    .card {
+      margin-top: 40px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px 32px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 10px; }
+    .card p  { font-size: 0.9rem; margin: 0; }
+  </style>
+</head>
+<body>
+
+  <div class="hero">
+    <h1>Acme Corp</h1>
+    <p>
+      Welcome to our website. We help businesses grow with cutting-edge solutions.
+      Click the chat bubble in the bottom-right corner to speak with our AI assistant.
+    </p>
+    <div class="card">
+      <h2>Our Services</h2>
+      <p>Strategy consulting, digital transformation, and customer experience design.</p>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h2>Why Choose Us</h2>
+      <p>Over 500 clients worldwide trust us to deliver results. Ask our assistant anything.</p>
+    </div>
+  </div>
+
+  <!--
+    HOW TO USE (real client scenario):
+      1. npm run dev   (Next.js on port 3000)
+      2. cd chatbot && uvicorn main:app --reload --port 8000   (Python backend)
+      3. Sign up at http://localhost:3000, complete onboarding
+      4. Go to Settings — copy your widget_key
+      5. Replace YOUR_WIDGET_KEY below with that value
+      6. Open http://localhost:3000/widget-test.html
+
+    NO PYTHON BACKEND? Use the mock API instead:
+      Change data-widget-key to "mock-key"
+      Add  data-api-url="http://localhost:3000/api/mock"
+  -->
+  <script
+    src="/widget/kalibri-widget.js"
+    data-widget-key="YOUR_WIDGET_KEY">
+  </script>
+  
+<script
+  src="http://localhost:3000/widget/kalibri-widget.js"
+  data-widget-key="fab41eb1-73e0-4005-8b7e-8613d6d798bd"
+  defer
+></script>
+
+
+</body>
+</html>

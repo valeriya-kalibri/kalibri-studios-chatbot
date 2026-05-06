@@ -6,23 +6,23 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 const SECTIONS = [
     {
         title: "Total Sessions",
-        body: "Every time someone opens your chatbot widget counts as one session — whether they answered one question or all of them. This is your raw visitor engagement number.",
+        body: "Every time someone opens and interacts with your chat widget counts as one session. This is your raw engagement number — how many visitors are starting conversations.",
     },
     {
-        title: "Conversions",
-        body: "A conversion happens when a visitor submits their contact information (name, phone, email). This is the core goal of the widget — turning anonymous visitors into identifiable leads.",
+        title: "Contacts Captured",
+        body: "A contact is captured when a visitor provides their name, phone number, and email through the conversation. This is the core goal of the widget — turning anonymous visitors into identifiable leads you can follow up with.",
     },
     {
         title: "Conversion Rate",
-        body: "Conversions divided by total sessions, shown as a percentage. Industry average for live chat is 15–30%. If yours is low, check the drop-off section below to see where visitors are leaving.",
+        body: "Contacts captured divided by total sessions, shown as a percentage. If yours is low, check the Intent Breakdown to see whether visitors are mostly asking general questions rather than engaging with your services.",
     },
     {
         title: "Outcome Breakdown",
-        body: "Shows how each session ended. Call Initiated means the visitor tapped your phone number. Callback Requested means they submitted info and asked you to call them. SMS Initiated means they chose to text. Lead Captured covers all sessions where contact info was collected. Unknown means the session ended without a recorded action — usually an early exit.",
+        body: "Shows how each session ended. Contact Captured means the visitor submitted their info. Booking Opened means they clicked the booking link. Booking Link Sent means the link was provided but not confirmed clicked. Callback Requested means they chose to be called back. Abandoned means the session ended without a captured lead.",
     },
     {
-        title: "Where You're Losing Leads",
-        body: "Each bar shows the last question a visitor answered before they left without converting. The longer the bar, the more people dropped off at that step. Use this to identify friction points — if most people leave at 'Damage Description', that question may be too detailed or intimidating.",
+        title: "Intent Breakdown",
+        body: "Shows what visitors were asking about. About Us sessions are questions about your business — hours, background, team. Service Inquiry sessions are questions about specific services you offer. Booking sessions are visitors who wanted to schedule. Talk to Human sessions requested a callback. High off-topic or general rates may indicate a gap in your knowledge base.",
     },
 ];
 

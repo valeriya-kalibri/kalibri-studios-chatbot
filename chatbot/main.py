@@ -80,11 +80,16 @@ async def chat(req: ChatRequest):
         "query": req.message,
         "intent": "",
         "rag_results": [],
+        "service_topic": "",
         "contact_collected": False,
         "lead_name": "",
         "lead_phone": "",
         "lead_email": "",
         "inquiry_message": "",
+        "callback_preference": "",
+        "notification_preference": "",
+        "notification_email": "",
+        "account_email": "",
         "response": "",
         "used_booking_link": False,
         "action_outcome": "",
@@ -106,7 +111,7 @@ async def widget_config(key: str):
     result = (
         get_supabase()
         .table("profiles")
-        .select("business_name,primary_color,widget_enabled")
+        .select("business_name,primary_color,widget_enabled,logo_url")
         .eq("widget_key", key)
         .maybe_single()
         .execute()

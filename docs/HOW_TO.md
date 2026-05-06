@@ -1,8 +1,15 @@
+
+HOW TO TEST WIDGET ON FAKE WEBSITE
+
+Run npm run dev 
+Run the Python backend: cd chatbot && uvicorn main:app --reload --port 8000
+Paste widget code into public/widget-test.html where it says YOUR_WIDGET_KEY
+Open http://localhost:3000/widget-test.html — bubble should appear
+
+
 HOW TO START LOCAL ENVIRONMENT
 
 Terminal 1 — Next.js frontend
-
-
 # from project root
 npm run dev
 Terminal 2 — Python LangGraph backend
@@ -12,8 +19,13 @@ cd "D:\KALIBRI_STUDIOS_AI\AI_PROJECTS\INTERNAL\kalibri-studios-chatbot\chatbot"
 .\.venv\Scripts\activate
 langgraph dev
 
-
+# unicorn part
+cd chatbot
+.\.venv\Scripts\activate
 python -m uvicorn main:app --reload --port 8000
+or
+python -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
 
 
 # First time only: create a virtual environment

@@ -1,37 +1,40 @@
 import { createClient } from "@/lib/supabase/server";
-import { MessageSquare, Users, Zap, TrendingUp, ArrowRight, Droplets, Flame, Wind, HelpCircle, AlertCircle } from "lucide-react";
+import { MessageSquare, Users, Zap, TrendingUp, ArrowRight, Building2, Layers, Calendar, Phone, HelpCircle, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { SystemExplainer } from "./_components/system-explainer";
 
 const quickLinks = [
     {
         href: "/dashboard/chat",
-        label: "View Chat Logs",
-        desc: "Browse every conversation and see where visitors dropped off.",
-    },
-    {
-        href: "/dashboard/leads",
-        label: "Manage Leads",
-        desc: "See captured contact details, urgency level, and damage type.",
+        label: "View Conversations",
+        desc: "Browse every conversation and see captured lead details.",
     },
     {
         href: "/dashboard/analytics",
         label: "Analytics",
-        desc: "Spot trends by issue type, time of day, and conversion rate.",
+        desc: "Spot trends by intent type and conversion rate.",
+    },
+    {
+        href: "/dashboard/knowledge",
+        label: "Knowledge Base",
+        desc: "Upload documents so your assistant can answer visitor questions accurately.",
     },
     {
         href: "/dashboard/settings",
         label: "Settings",
-        desc: "Update your contact info, SMS number, and notification preferences.",
+        desc: "Update your business profile, widget settings, and notification preferences.",
     },
 ];
 
 function inquiryBadge(v: string | null) {
     switch (v) {
-        case "water":    return { label: "Water",    className: "bg-blue-50 text-blue-700 border-blue-200",     icon: Droplets };
-        case "fire":     return { label: "Fire",     className: "bg-orange-50 text-orange-700 border-orange-200", icon: Flame };
-        case "mold":     return { label: "Mold",     className: "bg-green-50 text-green-700 border-green-200",   icon: Wind };
-        default:         return { label: v ? v.replace(/_/g, " ") : "Unknown", className: "bg-muted text-muted-foreground border-border", icon: HelpCircle };
+        case "about_company":   return { label: "About Us",       className: "bg-indigo-50 text-indigo-700 border-indigo-200",   icon: Building2 };
+        case "service_inquiry": return { label: "Service",        className: "bg-blue-50 text-blue-700 border-blue-200",          icon: Layers };
+        case "booking":         return { label: "Booking",        className: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: Calendar };
+        case "talk_to_human":   return { label: "Callback",       className: "bg-violet-50 text-violet-700 border-violet-200",   icon: Phone };
+        case "general_question": return { label: "General",       className: "bg-sky-50 text-sky-700 border-sky-200",            icon: HelpCircle };
+        case "off_topic":       return { label: "Off-topic",      className: "bg-amber-50 text-amber-700 border-amber-200",      icon: AlertCircle };
+        default:                return { label: v ? v.replace(/_/g, " ") : "Unknown", className: "bg-muted text-muted-foreground border-border", icon: HelpCircle };
     }
 }
 
@@ -62,6 +65,7 @@ export default async function DashboardPage() {
         created_at: string;
         inquiry_type: string | null;
         lead_status: string | null;
+        outcome: string | null;
         lead_name: string | null;
         action_outcome: string | null;
         follow_up_status: string | null;
@@ -80,42 +84,42 @@ export default async function DashboardPage() {
         const [todayRes, weekRes, allRes, recentRes, followUpRes] = await Promise.all([
             supabase
                 .from("chat_sessions")
-                .select("id, lead_status")
+                .select("id, outcome")
                 .eq("client_id", userId)
                 .gte("created_at", todayIso),
             supabase
                 .from("chat_sessions")
-                .select("id, lead_status")
+                .select("id, outcome")
                 .eq("client_id", userId)
                 .gte("created_at", weekAgo),
             supabase
                 .from("chat_sessions")
-                .select("id, lead_status")
+                .select("id, outcome")
                 .eq("client_id", userId),
             supabase
                 .from("chat_sessions")
-                .select("id, created_at, inquiry_type, lead_status, lead_name, action_outcome, follow_up_status")
+                .select("id, created_at, inquiry_type, lead_status, outcome, lead_name, action_outcome, follow_up_status")
                 .eq("client_id", userId)
                 .order("created_at", { ascending: false })
                 .limit(5),
             supabase
                 .from("chat_sessions")
-                .select("id, created_at, inquiry_type, lead_status, lead_name, action_outcome, follow_up_status")
+                .select("id, created_at, inquiry_type, lead_status, outcome, lead_name, action_outcome, follow_up_status")
                 .eq("client_id", userId)
-                .eq("lead_status", "lead_captured")
+                .eq("outcome", "contact_captured")
                 .order("created_at", { ascending: false })
                 .limit(50),
         ]);
 
         const todayData = todayRes.data ?? [];
         todaySessions = todayData.length;
-        todayLeads = todayData.filter(s => s.lead_status === "lead_captured").length;
+        todayLeads = todayData.filter(s => s.outcome === "contact_captured").length;
 
-        weekLeads = (weekRes.data ?? []).filter(s => s.lead_status === "lead_captured").length;
+        weekLeads = (weekRes.data ?? []).filter(s => s.outcome === "contact_captured").length;
 
         const allData = allRes.data ?? [];
         allSessions = allData.length;
-        allLeads = allData.filter(s => s.lead_status === "lead_captured").length;
+        allLeads = allData.filter(s => s.outcome === "contact_captured").length;
 
         recentSessions = (recentRes.data ?? []) as SessionRow[];
 
@@ -265,7 +269,7 @@ export default async function DashboardPage() {
                         {recentSessions.map((s) => {
                             const inq = inquiryBadge(s.inquiry_type);
                             const InqIcon = inq.icon;
-                            const captured = s.lead_status === "lead_captured";
+                            const captured = s.outcome === "contact_captured";
                             return (
                                 <Link
                                     key={s.id}

@@ -25,6 +25,10 @@ function buildWidgetJs(apiBase: string): string {
     return;
   }
 
+  // Allow per-embed API override (useful for local testing / staging)
+  var apiOverride = script && script.getAttribute('data-api-url');
+  if (apiOverride) API_BASE = apiOverride.replace(/\\/$/, '');
+
   var SESSION_KEY = 'kalibri_session_' + widgetKey;
 
   function newUuid() {
@@ -74,6 +78,7 @@ function buildWidgetJs(apiBase: string): string {
   function initWidget(cfg) {
     var businessName = cfg.business_name || 'Assistant';
     var primaryColor = cfg.primary_color || '#0A0A0A';
+    var logoUrl = cfg.logo_url || null;
 
     var host = document.createElement('div');
     host.id = 'kalibri-widget-host';
@@ -87,7 +92,7 @@ function buildWidgetJs(apiBase: string): string {
     shadow.appendChild(styleEl);
 
     var root = document.createElement('div');
-    root.innerHTML = buildTemplate(businessName);
+    root.innerHTML = buildTemplate(businessName, logoUrl);
     shadow.appendChild(root);
 
     var elBubble   = shadow.getElementById('kw-bubble');
@@ -176,8 +181,7 @@ function buildWidgetJs(apiBase: string): string {
       if (role === 'bot') {
         if (usedBookingLink && bookingUrl) {
           // Strip the raw URL from display text, show styled CTA instead
-          var urlPattern = new RegExp(bookingUrl.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'g');
-          var cleanText = text.replace(urlPattern, '').replace(/\\s{2,}/g, ' ').trim();
+          var cleanText = text.split(bookingUrl).join('').replace(/ {2,}/g, ' ').trim();
           bubble.innerHTML = cleanText ? linkifySafe(cleanText) : '';
         } else {
           bubble.innerHTML = linkifySafe(text);
@@ -195,6 +199,21 @@ function buildWidgetJs(apiBase: string): string {
         cta.target = '_blank';
         cta.rel = 'noopener noreferrer';
         cta.textContent = 'Book a Call';
+        cta.addEventListener('click', function () {
+          if (cta.getAttribute('data-clicked')) return;
+          cta.setAttribute('data-clicked', '1');
+          fetch(API_BASE + '/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ widget_key: widgetKey, session_id: getSessionId(), message: '__booking_link_clicked__' }),
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+              var reply = data.response || data.output || data.reply || data.message || '';
+              if (reply) appendMessage('bot', reply, false, null);
+            })
+            .catch(function () {});
+        });
         wrap.appendChild(cta);
       }
 
@@ -221,7 +240,11 @@ function buildWidgetJs(apiBase: string): string {
     }
   }
 
-  function buildTemplate(businessName) {
+  function buildTemplate(businessName, logoUrl) {
+    var headerBrand = logoUrl
+      ? '<img id="kw-logo" src="' + logoUrl + '" alt="' + escapeHtml(businessName) + '">' +
+        '<span id="kw-title">' + escapeHtml(businessName) + '</span>'
+      : '<span id="kw-title">' + escapeHtml(businessName) + '</span>';
     return '<button id="kw-bubble" aria-label="Open chat">' +
         '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
           '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' +
@@ -229,7 +252,7 @@ function buildWidgetJs(apiBase: string): string {
       '</button>' +
       '<div id="kw-panel" style="display:none;">' +
         '<div id="kw-header">' +
-          '<span id="kw-title">' + escapeHtml(businessName) + '</span>' +
+          '<div id="kw-brand">' + headerBrand + '</div>' +
           '<div id="kw-actions">' +
             '<button id="kw-end" title="New conversation" aria-label="Start new conversation">' +
               '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
@@ -268,7 +291,9 @@ function buildWidgetJs(apiBase: string): string {
 
       '#kw-header{background:' + c + ';color:#fff;padding:14px 16px;display:flex;',
       'align-items:center;justify-content:space-between;flex-shrink:0}',
-      '#kw-title{font-weight:600;font-size:15px}',
+      '#kw-brand{display:flex;align-items:center;gap:8px;min-width:0}',
+      '#kw-logo{width:30px;height:30px;object-fit:contain;border-radius:6px;flex-shrink:0}',
+      '#kw-title{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '#kw-actions{display:flex;gap:6px}',
       '#kw-actions button{background:none;border:none;color:rgba(255,255,255,.75);cursor:pointer;',
       'padding:4px;border-radius:4px;display:flex;align-items:center;justify-content:center;',

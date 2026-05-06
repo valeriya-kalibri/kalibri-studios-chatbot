@@ -21,10 +21,11 @@ class AgentState(TypedDict):
     query: str                   # current user message
 
     # Intent
-    intent: str  # rag_question | general_question | off_topic | booking | talk_to_human
+    intent: str  # about_company | service_inquiry | general_question | off_topic | booking | talk_to_human
 
     # RAG
     rag_results: list[dict]
+    service_topic: str  # matched service name from services_offered, or ""
 
     # Contact collection
     contact_collected: bool
@@ -32,10 +33,16 @@ class AgentState(TypedDict):
     lead_phone: str
     lead_email: str
     inquiry_message: str
+    callback_preference: str  # 'callback' | 'booking' | ''
+
+    # Client notification config — loaded from profiles
+    notification_preference: str  # 'email' | 'sms' | 'both'
+    notification_email: str       # explicit alert address; falls back to account_email
+    account_email: str            # auth account email, used as fallback
 
     # Output
     response: str
     used_booking_link: bool
-    action_outcome: str  # booking_link_sent | callback_requested | info_only
+    action_outcome: str  # booking_link_sent | callback_requested
     timing: str          # business_hours | after_hours
     step_id: str

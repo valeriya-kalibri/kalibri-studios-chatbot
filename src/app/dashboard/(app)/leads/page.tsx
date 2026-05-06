@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import {
     Users, Phone, Mail, Tag,
-    BookOpen, Calendar, PhoneCall, MessageCircle, MinusCircle, MessageSquare,
+    Building2, Layers, Calendar, PhoneCall, MessageCircle, MinusCircle, MessageSquare,
 } from "lucide-react";
 
 type PageProps = {
@@ -22,7 +22,8 @@ type LeadRow = {
 };
 
 const INTENT_LABELS: Record<string, string> = {
-    rag_question:     "Knowledge Base",
+    about_company:    "About Us",
+    service_inquiry:  "Service Inquiry",
     booking:          "Booking",
     talk_to_human:    "Talk to Human",
     general_question: "General Question",
@@ -42,19 +43,21 @@ const RANGES = [
 ];
 
 const INQUIRY_OPTS = [
-    { key: "all",             label: "All" },
-    { key: "rag_question",    label: "Knowledge Base" },
-    { key: "booking",         label: "Booking" },
-    { key: "talk_to_human",   label: "Talk to Human" },
+    { key: "all",              label: "All" },
+    { key: "about_company",    label: "About Us" },
+    { key: "service_inquiry",  label: "Service" },
+    { key: "booking",          label: "Booking" },
+    { key: "talk_to_human",    label: "Talk to Human" },
     { key: "general_question", label: "General Q" },
-    { key: "off_topic",       label: "Off Topic" },
+    { key: "off_topic",        label: "Off Topic" },
 ];
 
-const ALLOWED_INQUIRY = new Set(["all", "rag_question", "booking", "talk_to_human", "general_question", "off_topic"]);
+const ALLOWED_INQUIRY = new Set(["all", "about_company", "service_inquiry", "booking", "talk_to_human", "general_question", "off_topic"]);
 
 function inquiryBadge(value: string | null) {
     switch (value) {
-        case "rag_question":     return { label: "Knowledge Base",   className: "bg-blue-50 text-blue-700 border-blue-200",        icon: BookOpen };
+        case "about_company":    return { label: "About Us",         className: "bg-indigo-50 text-indigo-700 border-indigo-200",   icon: Building2 };
+        case "service_inquiry":  return { label: "Service Inquiry",  className: "bg-blue-50 text-blue-700 border-blue-200",          icon: Layers };
         case "booking":          return { label: "Booking",          className: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: Calendar };
         case "talk_to_human":    return { label: "Talk to Human",    className: "bg-purple-50 text-purple-700 border-purple-200",   icon: PhoneCall };
         case "general_question": return { label: "General Question", className: "bg-slate-50 text-slate-700 border-slate-200",     icon: MessageCircle };

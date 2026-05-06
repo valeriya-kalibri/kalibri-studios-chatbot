@@ -6,6 +6,9 @@ import { Settings } from "lucide-react";
 import { CancelAccountSection } from "./_components/cancel-account-section";
 import { BrandColorInput } from "./_components/brand-color-input";
 import { BusinessHoursInput } from "./_components/business-hours-input";
+import { LogoUpload } from "./_components/logo-upload";
+import { SettingsExplainer } from "./_components/settings-explainer";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 function normalizeUSPhoneToE164(input: string) {
     const raw = (input ?? "").trim();
@@ -79,7 +82,7 @@ export default async function SettingsPage() {
     const { data: profile, error } = await supabase
         .from("profiles")
         .select(
-            "email,full_name,business_name,business_phone,business_description,account_status,cancelled_at,cancel_reason,services_offered,service_area,business_hours,website_url,website_platform,widget_install_preference,primary_color"
+            "email,full_name,business_name,business_phone,business_description,account_status,cancelled_at,cancel_reason,services_offered,service_area,business_hours,website_url,website_platform,widget_install_preference,primary_color,logo_url,sms_alert_number,notification_preference,notification_email"
         )
         .eq("id", auth.user.id)
         .single();
@@ -121,6 +124,10 @@ export default async function SettingsPage() {
         const widget_install_preference = String(formData.get("widget_install_preference") ?? "").trim();
         const primary_color = String(formData.get("primary_color") ?? "").trim();
 
+        const sms_alert_number = normalizeUSPhoneToE164(String(formData.get("sms_alert_number") ?? ""));
+        const notification_preference = String(formData.get("notification_preference") ?? "email").trim();
+        const notification_email = String(formData.get("notification_email") ?? "").trim();
+
         const { error } = await supabase
             .from("profiles")
             .update({
@@ -135,11 +142,42 @@ export default async function SettingsPage() {
                 website_platform: website_platform || null,
                 widget_install_preference: widget_install_preference || null,
                 primary_color: primary_color || null,
+                sms_alert_number: sms_alert_number || null,
+                notification_preference: notification_preference || "email",
+                notification_email: notification_email || null,
             })
             .eq("id", auth.user.id);
 
         if (error) throw new Error(error.message);
         redirect("/dashboard/settings?saved=1");
+    }
+
+    async function uploadLogo(formData: FormData) {
+        "use server";
+        const supabase = await createClient();
+        const { data: auth } = await supabase.auth.getUser();
+        if (!auth.user) return;
+
+        const file = formData.get("logo") as File;
+        if (!file || file.size === 0) return;
+
+        const ext = file.name.split(".").pop()?.toLowerCase() ?? "png";
+        const path = `${auth.user.id}/${Date.now()}.${ext}`;
+        const bytes = await file.arrayBuffer();
+
+        const admin = createAdminClient();
+        const { error: storageError } = await admin.storage
+            .from("logos")
+            .upload(path, bytes, { contentType: file.type, upsert: false });
+
+        if (storageError) throw new Error(storageError.message);
+
+        const { data: { publicUrl } } = admin.storage.from("logos").getPublicUrl(path);
+
+        await supabase
+            .from("profiles")
+            .update({ logo_url: publicUrl })
+            .eq("id", auth.user.id);
     }
 
     async function cancelAccount(formData: FormData) {
@@ -184,6 +222,8 @@ export default async function SettingsPage() {
                     <Settings className="h-6 w-6 text-white" />
                 </div>
             </div>
+
+            <SettingsExplainer />
 
             <form action={saveProfile} className="space-y-5">
                 {/* Section 1 — Profile */}
@@ -378,14 +418,92 @@ export default async function SettingsPage() {
                     <SectionHeader
                         step={5}
                         title="Brand"
-                        subtitle="Widget header and button color."
+                        subtitle="Logo and color shown in the chat widget."
                     />
-                    <div className="space-y-1.5">
-                        <FieldLabel>Brand color</FieldLabel>
-                        <BrandColorInput
-                            defaultValue={profile.primary_color ?? "#2563eb"}
-                            disabled={cancelled}
-                        />
+                    <div className="space-y-4">
+                        <div className="space-y-1.5">
+                            <FieldLabel>Business logo</FieldLabel>
+                            <LogoUpload
+                                currentLogoUrl={profile.logo_url ?? null}
+                                action={uploadLogo}
+                                disabled={cancelled}
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <FieldLabel>Brand color</FieldLabel>
+                            <BrandColorInput
+                                defaultValue={profile.primary_color ?? "#2563eb"}
+                                disabled={cancelled}
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                {/* Section 6 — Lead Notifications */}
+                <div className="rounded-xl border bg-indigo-50 p-5">
+                    <SectionHeader
+                        step={6}
+                        title="Lead Notifications"
+                        subtitle="Get alerted when a visitor submits their contact info."
+                    />
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                            <FieldLabel>Notify me via</FieldLabel>
+                            <div className="space-y-2">
+                                {[
+                                    { id: "email", label: "Email",        description: "Get an email when a lead is captured" },
+                                    { id: "sms",   label: "SMS",          description: "Get a text message when a lead is captured" },
+                                    { id: "both",  label: "Email & SMS",  description: "Get both an email and a text message" },
+                                ].map((opt) => (
+                                    <label
+                                        key={opt.id}
+                                        className="flex items-start gap-3 rounded-lg border bg-white px-4 py-3 cursor-pointer has-[input:checked]:border-primary has-[input:checked]:bg-primary/5 hover:bg-indigo-50/60 transition-colors"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="notification_preference"
+                                            value={opt.id}
+                                            defaultChecked={(profile.notification_preference ?? "email") === opt.id}
+                                            disabled={cancelled}
+                                            className="mt-0.5 shrink-0 accent-primary"
+                                        />
+                                        <div>
+                                            <p className="text-sm font-medium text-foreground">{opt.label}</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">{opt.description}</p>
+                                        </div>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <FieldLabel>Notification email</FieldLabel>
+                            <input
+                                name="notification_email"
+                                type="email"
+                                defaultValue={profile.notification_email ?? ""}
+                                placeholder="alerts@yourbusiness.com"
+                                className={inputClass}
+                                disabled={cancelled}
+                            />
+                            <p className="text-xs text-muted-foreground">Where lead alerts are sent. Leave blank to use your account email.</p>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <FieldLabel>SMS alert number</FieldLabel>
+                            <input
+                                name="sms_alert_number"
+                                type="tel"
+                                defaultValue={profile.sms_alert_number ?? ""}
+                                placeholder="(321) 555-0100"
+                                className={inputClass}
+                                disabled={cancelled}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Required if SMS or Email & SMS is selected. Auto-formatted as{" "}
+                                <span className="font-mono">+1XXXXXXXXXX</span>.
+                            </p>
+                        </div>
                     </div>
                 </div>
 

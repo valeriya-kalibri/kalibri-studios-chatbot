@@ -1,43 +1,43 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getStepLabel } from "@/lib/chat/step-labels";
-import { AnalyticsExplainer } from "./_components/analytics-explainer";
 import {
-    BarChart3, Users, TrendingUp, Phone, MessageSquare,
-    PhoneCall, Zap, HelpCircle, UserX,
+    BarChart3, Users, TrendingUp, Zap,
+    Building2, Layers, Calendar, PhoneCall, MessageCircle, MinusCircle, MessageSquare, CheckCircle2,
 } from "lucide-react";
 
 type PageProps = {
-    searchParams?: Promise<{ range?: string; inquiry?: string }>;
+    searchParams?: Promise<{ range?: string; intent?: string }>;
 };
 
-
 function clampRange(raw: string | undefined) {
-    if (raw === "7d") return { key: "7d", days: 7, label: "Last 7 days" };
+    if (raw === "7d")  return { key: "7d",  days: 7,  label: "Last 7 days" };
     if (raw === "90d") return { key: "90d", days: 90, label: "Last 90 days" };
-    return { key: "30d", days: 30, label: "Last 30 days" };
+    return                    { key: "30d", days: 30, label: "Last 30 days" };
 }
 
 const RANGES = [
-    { key: "7d", label: "7 days" },
+    { key: "7d",  label: "7 days" },
     { key: "30d", label: "30 days" },
     { key: "90d", label: "90 days" },
 ];
 
-const INQUIRY_OPTS = [
-    { key: "all", label: "All" },
-    { key: "water", label: "Water" },
-    { key: "fire", label: "Fire" },
-    { key: "mold", label: "Mold" },
-    { key: "not_sure", label: "Not sure" },
+const INTENT_OPTS = [
+    { key: "all",              label: "All" },
+    { key: "about_company",    label: "About Us" },
+    { key: "service_inquiry",  label: "Service Inquiry" },
+    { key: "booking",          label: "Booking" },
+    { key: "talk_to_human",    label: "Talk to Human" },
+    { key: "general_question", label: "General" },
+    { key: "off_topic",        label: "Off Topic" },
 ];
+
+const ALLOWED_INTENTS = new Set(["all", "about_company", "service_inquiry", "booking", "talk_to_human", "general_question", "off_topic"]);
 
 export default async function AnalyticsPage({ searchParams }: PageProps) {
     const sp = (await searchParams) ?? {};
     const range = clampRange(sp.range);
-    const inquiry = (sp.inquiry ?? "all").toLowerCase();
-    const allowedInquiry = new Set(["all", "water", "fire", "mold", "not_sure"]);
-    const inquiryFilter = allowedInquiry.has(inquiry) ? inquiry : "all";
+    const rawIntent = (sp.intent ?? "all").toLowerCase();
+    const intentFilter = ALLOWED_INTENTS.has(rawIntent) ? rawIntent : "all";
 
     const supabase = await createClient();
     const { data: userData } = await supabase.auth.getUser();
@@ -53,18 +53,18 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
 
     const since = new Date(Date.now() - range.days * 24 * 60 * 60 * 1000).toISOString();
 
-    let sessionsQuery = supabase
+    let q = supabase
         .from("chat_sessions")
-        .select("id, created_at, last_step_id, inquiry_type, lead_status, action_outcome")
+        .select("id, created_at, inquiry_type, service_topic, outcome, action_outcome")
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(5000);
 
-    if (inquiryFilter !== "all") {
-        sessionsQuery = sessionsQuery.eq("inquiry_type", inquiryFilter);
+    if (intentFilter !== "all") {
+        q = q.eq("inquiry_type", intentFilter);
     }
 
-    const { data, error } = await sessionsQuery;
+    const { data, error } = await q;
 
     if (error) {
         return (
@@ -80,57 +80,89 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
     const sessions = Array.isArray(data) ? data : [];
     const total = sessions.length;
 
-    const leadCaptured = sessions.filter((s) => s.lead_status === "lead_captured").length;
-    const leadNotCaptured = sessions.filter((s) => s.lead_status === "lead_not_captured").length;
-    const callInitiated = sessions.filter((s) => s.action_outcome === "call_initiated").length;
+    // Outcomes
+    const contactsCaptured  = sessions.filter((s) => s.outcome === "contact_captured").length;
+    const bookingLinkSent   = sessions.filter((s) => s.outcome === "booking_link_sent").length;
+    const bookingConfirmed  = sessions.filter((s) => s.outcome === "booking_confirmed").length;
     const callbackRequested = sessions.filter((s) => s.action_outcome === "callback_requested").length;
-    const smsInitiated = sessions.filter((s) => s.action_outcome === "sms_initiated").length;
-    const unknown = sessions.filter((s) => !s.action_outcome || s.action_outcome === "unknown").length;
-    const conversions = leadCaptured;
-    const conversionRate = total > 0 ? (conversions / total) * 100 : 0;
+    const abandoned         = sessions.filter((s) => s.outcome === "abandoned").length;
 
-    const stepCounts = new Map<string, number>();
+    // Conversion = any session where contact was captured
+    const conversionRate = total > 0 ? (contactsCaptured / total) * 100 : 0;
+
+    // Intent breakdown
+    const intentCounts: Record<string, number> = {
+        about_company:    0,
+        service_inquiry:  0,
+        booking:          0,
+        talk_to_human:    0,
+        general_question: 0,
+        off_topic:        0,
+    };
     for (const s of sessions) {
-        const step = s.last_step_id ?? "unknown";
-        stepCounts.set(step, (stepCounts.get(step) ?? 0) + 1);
+        const k = s.inquiry_type ?? "";
+        if (k in intentCounts) intentCounts[k]++;
     }
-    const topDropoff = Array.from(stepCounts.entries())
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10);
+
+    // Build per-service counts from matched service_topic values
+    const serviceTopicCounts: Record<string, number> = {};
+    for (const s of sessions) {
+        if (s.inquiry_type === "service_inquiry" && s.service_topic) {
+            serviceTopicCounts[s.service_topic] = (serviceTopicCounts[s.service_topic] ?? 0) + 1;
+        }
+    }
+    const serviceTopicEntries = Object.entries(serviceTopicCounts).sort((a, b) => b[1] - a[1]);
+    const matchedServiceTotal = serviceTopicEntries.reduce((acc, [, n]) => acc + n, 0);
+    const unmatchedServiceCount = (intentCounts["service_inquiry"] ?? 0) - matchedServiceTotal;
+
+    // Dynamic intent breakdown — service_inquiry expands into per-service rows
+    type BreakdownRow = { key: string; label: string; count: number; icon: typeof Building2; color: string; sub?: boolean };
+    const breakdownRows: BreakdownRow[] = [
+        { key: "about_company", label: "About Us", count: intentCounts["about_company"] ?? 0, icon: Building2, color: "bg-indigo-400" },
+    ];
+    if (serviceTopicEntries.length > 0) {
+        for (const [service, count] of serviceTopicEntries) {
+            breakdownRows.push({ key: `svc_${service}`, label: service, count, icon: Layers, color: "bg-blue-500", sub: true });
+        }
+        if (unmatchedServiceCount > 0) {
+            breakdownRows.push({ key: "svc_other", label: "Other service inquiry", count: unmatchedServiceCount, icon: Layers, color: "bg-blue-300", sub: true });
+        }
+    } else {
+        breakdownRows.push({ key: "service_inquiry", label: "Service Inquiry", count: intentCounts["service_inquiry"] ?? 0, icon: Layers, color: "bg-blue-500" });
+    }
+    breakdownRows.push({ key: "booking",          label: "Booking",          count: intentCounts["booking"]          ?? 0, icon: Calendar,       color: "bg-emerald-500" });
+    breakdownRows.push({ key: "talk_to_human",    label: "Talk to Human",    count: intentCounts["talk_to_human"]    ?? 0, icon: PhoneCall,       color: "bg-purple-500" });
+    breakdownRows.push({ key: "general_question", label: "General Question", count: intentCounts["general_question"] ?? 0, icon: MessageCircle,   color: "bg-slate-400" });
+    breakdownRows.push({ key: "off_topic",        label: "Off Topic",        count: intentCounts["off_topic"]        ?? 0, icon: MessageSquare,   color: "bg-amber-400" });
 
     function pct(n: number) {
         return total > 0 ? ((n / total) * 100).toFixed(1) : "0.0";
     }
 
     const outcomeCards = [
-        { label: "Call Initiated", value: callInitiated, icon: PhoneCall, color: "text-purple-600", bg: "bg-purple-50", border: "border-purple-100" },
-        { label: "Callback Requested", value: callbackRequested, icon: Phone, color: "text-blue-600", bg: "bg-blue-50", border: "border-blue-100" },
-        { label: "SMS Initiated", value: smsInitiated, icon: MessageSquare, color: "text-indigo-600", bg: "bg-indigo-50", border: "border-indigo-100" },
-        { label: "Lead Captured", value: leadCaptured, icon: Zap, color: "text-emerald-600", bg: "bg-emerald-50", border: "border-emerald-100" },
-        { label: "Lead Not Captured", value: leadNotCaptured, icon: UserX, color: "text-red-600", bg: "bg-red-50", border: "border-red-100" },
-        { label: "Unknown", value: unknown, icon: HelpCircle, color: "text-muted-foreground", bg: "bg-muted/40", border: "border-border" },
+        { label: "Contact Captured",   value: contactsCaptured,  icon: Zap,          color: "text-emerald-600", bg: "bg-emerald-50", border: "border-emerald-100" },
+        { label: "Booking Opened",     value: bookingConfirmed,  icon: CheckCircle2, color: "text-teal-600",    bg: "bg-teal-50",    border: "border-teal-100" },
+        { label: "Booking Link Sent",  value: bookingLinkSent,   icon: Calendar,     color: "text-blue-600",    bg: "bg-blue-50",    border: "border-blue-100" },
+        { label: "Callback Requested", value: callbackRequested, icon: PhoneCall,    color: "text-purple-600",  bg: "bg-purple-50",  border: "border-purple-100" },
+        { label: "Abandoned",          value: abandoned,          icon: MinusCircle,  color: "text-red-500",     bg: "bg-red-50",     border: "border-red-100" },
     ];
+
 
     return (
         <div className="space-y-5">
-            {/* Header banner */}
+            {/* Header */}
             <div className="rounded-xl bg-primary px-6 py-5 text-white flex items-center justify-between">
                 <div>
-                    <p className="text-xs font-semibold tracking-widest text-white/60 uppercase mb-1">
-                        Performance
-                    </p>
+                    <p className="text-xs font-semibold tracking-widest text-white/60 uppercase mb-1">Performance</p>
                     <h1 className="text-2xl font-bold tracking-tight">Analytics</h1>
                     <p className="mt-1 text-sm text-white/70">
-                        {range.label}{inquiryFilter !== "all" ? ` · ${inquiryFilter.replace("_", " ")}` : ""} — track outcomes and drop-off points.
+                        {range.label}{intentFilter !== "all" ? ` · ${INTENT_OPTS.find(o => o.key === intentFilter)?.label}` : ""}
                     </p>
                 </div>
                 <div className="hidden sm:flex h-12 w-12 items-center justify-center rounded-xl bg-white/10">
                     <BarChart3 className="h-6 w-6 text-white" />
                 </div>
             </div>
-
-            {/* Explainer */}
-            <AnalyticsExplainer />
 
             {/* Filters */}
             <div className="rounded-xl border bg-indigo-50 px-4 py-3 flex flex-wrap gap-6">
@@ -140,7 +172,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
                         {RANGES.map((r) => (
                             <Link
                                 key={r.key}
-                                href={`/dashboard/analytics?range=${r.key}&inquiry=${inquiryFilter}`}
+                                href={`/dashboard/analytics?range=${r.key}&intent=${intentFilter}`}
                                 className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                                     r.key === range.key
                                         ? "border-primary bg-primary text-white"
@@ -154,14 +186,14 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
                 </div>
 
                 <div className="space-y-1.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Damage type</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Intent type</p>
                     <div className="flex flex-wrap gap-1.5">
-                        {INQUIRY_OPTS.map((opt) => (
+                        {INTENT_OPTS.map((opt) => (
                             <Link
                                 key={opt.key}
-                                href={`/dashboard/analytics?range=${range.key}&inquiry=${opt.key}`}
+                                href={`/dashboard/analytics?range=${range.key}&intent=${opt.key}`}
                                 className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                                    opt.key === inquiryFilter
+                                    opt.key === intentFilter
                                         ? "border-primary bg-primary text-white"
                                         : "border-border bg-white text-muted-foreground hover:border-primary/40 hover:text-foreground"
                                 }`}
@@ -175,47 +207,31 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
 
             {/* Top stat cards */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border-2 border-primary/20 bg-indigo-50 p-4 shadow-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                        <span className="text-base font-bold uppercase tracking-wider text-primary/80">Total Sessions</span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-                            <Users className="h-4 w-4 text-primary" />
+                {[
+                    { label: "Total Sessions",   value: total,                      sub: "Conversations started",        icon: Users,       fmt: String(total) },
+                    { label: "Contacts Captured",value: contactsCaptured,            sub: "Lead info collected",          icon: Zap,         fmt: String(contactsCaptured) },
+                    { label: "Conversion Rate",  value: conversionRate,             sub: "Contacts captured / sessions", icon: TrendingUp,  fmt: conversionRate.toFixed(1) + "%" },
+                ].map(({ label, icon: Icon, sub, fmt }) => (
+                    <div key={label} className="rounded-xl border-2 border-primary/20 bg-indigo-50 p-4 shadow-sm space-y-3">
+                        <div className="flex items-center justify-between">
+                            <span className="text-base font-bold uppercase tracking-wider text-primary/80">{label}</span>
+                            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                                <Icon className="h-4 w-4 text-primary" />
+                            </div>
                         </div>
+                        <div className="text-4xl font-semibold text-primary text-center">{fmt}</div>
+                        <div className="text-xs text-muted-foreground">{sub}</div>
                     </div>
-                    <div className="text-4xl font-semibold text-primary text-center">{total}</div>
-                    <div className="text-xs text-muted-foreground">Conversations started</div>
-                </div>
-
-                <div className="rounded-xl border-2 border-primary/20 bg-indigo-50 p-4 shadow-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                        <span className="text-base font-bold uppercase tracking-wider text-primary/80">Conversions</span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-                            <Zap className="h-4 w-4 text-primary" />
-                        </div>
-                    </div>
-                    <div className="text-4xl font-semibold text-primary text-center">{conversions}</div>
-                    <div className="text-xs text-muted-foreground">Lead contact info submitted</div>
-                </div>
-
-                <div className="rounded-xl border-2 border-primary/20 bg-indigo-50 p-4 shadow-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                        <span className="text-base font-bold uppercase tracking-wider text-primary/80">Conversion Rate</span>
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-                            <TrendingUp className="h-4 w-4 text-primary" />
-                        </div>
-                    </div>
-                    <div className="text-4xl font-semibold text-primary text-center">{conversionRate.toFixed(1)}%</div>
-                    <div className="text-xs text-muted-foreground">Of total sessions</div>
-                </div>
+                ))}
             </div>
 
             {/* Outcome breakdown */}
             <div className="rounded-xl border bg-white p-5 shadow-sm space-y-4">
                 <div>
                     <h2 className="text-sm font-bold text-foreground">Outcome breakdown</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">How conversations ended across all sessions.</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">How conversations ended across the selected period.</p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     {outcomeCards.map(({ label, value, icon: Icon, color, bg, border }) => (
                         <div key={label} className={`rounded-xl border ${border} ${bg} p-3 space-y-2`}>
                             <Icon className={`h-4 w-4 ${color}`} />
@@ -227,33 +243,32 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
                 </div>
             </div>
 
-            {/* Drop-off */}
+            {/* Intent breakdown */}
             <div className="rounded-xl border bg-white p-5 shadow-sm space-y-4">
                 <div>
-                    <h2 className="text-sm font-bold text-foreground">Where you&apos;re losing leads</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">Last question visitors answered before leaving.</p>
+                    <h2 className="text-sm font-bold text-foreground">Intent breakdown</h2>
+                    <p className="text-xs text-muted-foreground mt-0.5">What visitors were asking about.</p>
                 </div>
 
                 {total === 0 ? (
                     <p className="text-sm text-muted-foreground">No sessions yet.</p>
                 ) : (
                     <div className="space-y-3">
-                        {topDropoff.map(([step, count]) => {
+                        {breakdownRows.map(({ key, label, count, icon: Icon, color, sub }) => {
                             const p = total > 0 ? (count / total) * 100 : 0;
-                            const label = getStepLabel(step);
                             return (
-                                <div key={step} className="space-y-1.5">
+                                <div key={key} className={`space-y-1.5 ${sub ? "pl-5" : ""}`}>
                                     <div className="flex items-center justify-between gap-4">
-                                        <span className="text-sm font-medium text-foreground truncate">{label}</span>
+                                        <div className="flex items-center gap-2">
+                                            <Icon className={`h-3.5 w-3.5 shrink-0 ${sub ? "text-blue-400" : "text-muted-foreground"}`} />
+                                            <span className={`text-sm font-medium ${sub ? "text-foreground" : "text-foreground"}`}>{label}</span>
+                                        </div>
                                         <span className="text-xs text-muted-foreground shrink-0">
-                                            {count} visitor{count !== 1 ? "s" : ""} · {p.toFixed(1)}%
+                                            {count} session{count !== 1 ? "s" : ""} · {p.toFixed(1)}%
                                         </span>
                                     </div>
                                     <div className="h-2 w-full overflow-hidden rounded-full bg-indigo-50">
-                                        <div
-                                            className="h-2 rounded-full bg-primary"
-                                            style={{ width: `${Math.min(100, p)}%` }}
-                                        />
+                                        <div className={`h-2 rounded-full ${color}`} style={{ width: `${Math.min(100, p)}%` }} />
                                     </div>
                                 </div>
                             );

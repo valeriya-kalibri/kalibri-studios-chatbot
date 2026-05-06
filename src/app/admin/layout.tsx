@@ -31,12 +31,14 @@ export default async function AdminLayout({
 
 
     return (
-        <div className="min-h-screen bg-muted/30">
+        <div className="min-h-screen bg-muted/30 flex flex-col">
             <AppHeader />
-
-            {/* Reuse your universal shell/nav for admin too */}
-            <DashboardShell sidebar={<DashboardNav isAdmin />}>{children}</DashboardShell>
-
+            <div className="border-b bg-background">
+                <div className="mx-auto flex max-w-6xl items-center px-4 py-2">
+                    <DashboardNav isAdmin />
+                </div>
+            </div>
+            <DashboardShell>{children}</DashboardShell>
         </div>
     );
 }

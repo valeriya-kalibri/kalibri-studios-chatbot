@@ -1,5 +1,12 @@
-# CLAUDE.md — Kalibri Studios AI Chatbot Platform
+﻿# CLAUDE.md — Kalibri Studios AI Chatbot Platform
 
+## Deployment Rules
+
+**Claude must never `git push`, deploy to Vercel, deploy to Railway, or publish anything to any external service.**
+All pushes and deployments are performed by the user (Valeriya) only.
+Claude's role is to prepare the code and provide the exact commands — the user runs them.
+
+---
 ## Project Overview
 
 This is a **multi-tenant SaaS platform** built by Kalibri Studios (KalibriStudios.AI). It delivers a white-label **AI Assistant Chatbot** to any business — the first deployment is Kalibri Studios' own website. Each client gets an embeddable chat widget powered by a LangGraph AI agent with RAG, plus a dashboard to view captured leads and conversations.

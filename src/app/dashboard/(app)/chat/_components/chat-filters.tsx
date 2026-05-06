@@ -9,7 +9,8 @@ type Props = {
 
 const TYPES = [
     { value: "",                 label: "All" },
-    { value: "rag_question",     label: "Knowledge Base" },
+    { value: "about_company",    label: "About Us" },
+    { value: "service_inquiry",  label: "Service" },
     { value: "booking",          label: "Booking" },
     { value: "talk_to_human",    label: "Talk to Human" },
     { value: "general_question", label: "General Q" },

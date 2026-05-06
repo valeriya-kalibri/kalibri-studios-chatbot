@@ -1,9 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { getStepLabel } from "@/lib/chat/step-labels";
 import {
     User, Phone, Mail, FileText, Activity, MessageSquare, Tag,
-    BookOpen, Calendar, PhoneCall, MessageCircle, MinusCircle,
+    Building2, Layers, Calendar, PhoneCall, MessageCircle, MinusCircle,
 } from "lucide-react";
+
 import { BackButton } from "./_components/back-button";
 import { FollowUpPanel } from "./_components/follow-up-panel";
 
@@ -23,18 +23,10 @@ type SessionRow = {
     lead_name: string | null;
     lead_phone: string | null;
     lead_email: string | null;
-    damage_description: string | null;
+    inquiry_message: string | null;
+    callback_preference: string | null;
     follow_up_status: string | null;
     notes: string | null;
-};
-
-type EventRow = {
-    id: string;
-    created_at: string;
-    event_type: string;
-    step_id: string | null;
-    value: string | null;
-    meta?: Record<string, unknown> | null;
 };
 
 type MessageRow = {
@@ -46,7 +38,8 @@ type MessageRow = {
 
 function fmtInquiry(v: string | null) {
     switch (v) {
-        case "rag_question":     return { label: "Knowledge Base",   className: "bg-blue-50 text-blue-700 border-blue-200",        icon: BookOpen };
+        case "about_company":    return { label: "About Us",         className: "bg-indigo-50 text-indigo-700 border-indigo-200",   icon: Building2 };
+        case "service_inquiry":  return { label: "Service Inquiry",  className: "bg-blue-50 text-blue-700 border-blue-200",          icon: Layers };
         case "booking":          return { label: "Booking",          className: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: Calendar };
         case "talk_to_human":    return { label: "Talk to Human",    className: "bg-purple-50 text-purple-700 border-purple-200",   icon: PhoneCall };
         case "general_question": return { label: "General Question", className: "bg-slate-50 text-slate-700 border-slate-200",     icon: MessageCircle };
@@ -68,45 +61,24 @@ function fmtLeadStatus(v: string | null) {
 function fmtOutcome(v: string | null) {
     switch (v) {
         case "booking_link_sent":  return { label: "Booking link sent",  className: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+        case "booking_confirmed":  return { label: "Booking opened",     className: "bg-emerald-50 text-emerald-700 border-emerald-200" };
         case "callback_requested": return { label: "Callback requested", className: "bg-blue-50 text-blue-700 border-blue-200" };
-        case "info_only":          return { label: "Info only",          className: "bg-slate-50 text-slate-600 border-slate-200" };
-        default:                   return { label: v ? v.replace(/_/g, " ") : "—", className: "bg-muted text-muted-foreground border-border" };
+        case "contact_captured":   return { label: "Contact captured",   className: "bg-purple-50 text-purple-700 border-purple-200" };
+        case "abandoned":          return { label: "Abandoned",          className: "bg-slate-50 text-slate-500 border-slate-200" };
+        default:                   return null;
     }
-}
-
-function fmtEventTitle(v: string) {
-    switch (v) {
-        case "intent_classified":    return "Intent classified";
-        case "rag_search":           return "Knowledge base searched";
-        case "contact_collected":    return "Contact info collected";
-        case "booking_link_sent":    return "Booking link sent";
-        case "response_generated":   return "Response generated";
-        case "session_started":      return "Session started";
-        case "session_ended":        return "Session ended";
-        case "contact_submitted":    return "Contact info submitted";
-        case "callback_requested":   return "Callback requested";
-        default:                     return v.replace(/_/g, " ");
-    }
-}
-
-function getEventValue(e: EventRow): string {
-    if (e.event_type === "intent_classified")    return e.value ? `Classified as: ${e.value.replace(/_/g, " ")}` : "Intent classified";
-    if (e.event_type === "rag_search")           return "Knowledge base queried for relevant context";
-    if (e.event_type === "contact_collected")    return "Visitor contact information captured";
-    if (e.event_type === "booking_link_sent")    return "Booking link provided to visitor";
-    if (e.event_type === "callback_requested")   return "Visitor requested a callback";
-    if (e.event_type === "contact_submitted")    return "Contact details submitted";
-    return e.value ?? "—";
 }
 
 function buildSummary(s: SessionRow | null): string {
     if (!s) return "No session summary available.";
-    const intent  = fmtInquiry(s.inquiry_type).label;
-    const outcome = fmtOutcome(s.action_outcome).label;
-    if (s.outcome === "contact_captured") {
-        return `Visitor intent: ${intent}. Contact was captured. Outcome: ${outcome}.`;
-    }
-    return `Visitor intent: ${intent}. Outcome: ${outcome}.`;
+    const parts: string[] = [];
+    if (s.inquiry_type) parts.push(`Intent: ${fmtInquiry(s.inquiry_type).label}.`);
+    if (s.outcome === "contact_captured")   parts.push("Contact information was captured.");
+    if (s.outcome === "booking_confirmed")  parts.push("Visitor opened the booking page.");
+    if (s.outcome === "booking_link_sent")  parts.push("Booking link was provided.");
+    if (s.action_outcome === "callback_requested") parts.push("Callback was requested.");
+    if (s.lead_name) parts.push(`Lead: ${s.lead_name}.`);
+    return parts.length > 0 ? parts.join(" ") : "No summary available.";
 }
 
 export default async function SessionDetailsPage({ params }: PageProps) {
@@ -132,18 +104,13 @@ export default async function SessionDetailsPage({ params }: PageProps) {
         );
     }
 
-    const [{ data: session, error: sessionErr }, { data: events, error: eventsErr }, { data: messages }] =
+    const [{ data: session }, { data: messages }] =
         await Promise.all([
             supabase
                 .from("chat_sessions")
-                .select("id,created_at,inquiry_type,service_topic,last_step_id,lead_status,action_outcome,outcome,lead_name,lead_phone,lead_email,damage_description,follow_up_status,notes")
+                .select("id,created_at,inquiry_type,service_topic,lead_status,action_outcome,outcome,lead_name,lead_phone,lead_email,inquiry_message,callback_preference,follow_up_status,notes")
                 .eq("id", sessionId)
                 .single<SessionRow>(),
-            supabase
-                .from("chat_events")
-                .select("id,created_at,event_type,step_id,value,meta")
-                .eq("session_id", sessionId)
-                .order("created_at", { ascending: true }),
             supabase
                 .from("chat_messages")
                 .select("id,created_at,role,content")
@@ -151,13 +118,11 @@ export default async function SessionDetailsPage({ params }: PageProps) {
                 .order("created_at", { ascending: true }),
         ]);
 
-    const allEvents = (events ?? []) as EventRow[];
     const transcript = (messages ?? []) as MessageRow[];
 
     const inquiry    = fmtInquiry(session?.inquiry_type ?? null);
     const leadStatus = fmtLeadStatus(session?.lead_status ?? null);
-    const outcome    = fmtOutcome(session?.action_outcome ?? null);
-    const lastStep   = session?.last_step_id ? getStepLabel(session.last_step_id) : "—";
+    const outcome    = fmtOutcome(session?.outcome ?? null);
     const InquiryIcon = inquiry.icon;
 
     return (
@@ -173,20 +138,26 @@ export default async function SessionDetailsPage({ params }: PageProps) {
                     </h1>
                     <p className="mt-0.5 text-xs text-white/50 font-mono">Session ID: {sessionId}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${inquiry.className}`}>
-                            <InquiryIcon className="h-3 w-3" /> {inquiry.label}
-                        </span>
+                        {session?.inquiry_type && (
+                            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${inquiry.className}`}>
+                                <InquiryIcon className="h-3 w-3" /> {inquiry.label}
+                            </span>
+                        )}
                         {session?.service_topic && (
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
                                 <Tag className="h-3 w-3" /> {session.service_topic}
                             </span>
                         )}
-                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${leadStatus.className}`}>
-                            {leadStatus.label}
-                        </span>
-                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${outcome.className}`}>
-                            {outcome.label}
-                        </span>
+                        {session?.lead_status && (
+                            <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${leadStatus.className}`}>
+                                {leadStatus.label}
+                            </span>
+                        )}
+                        {outcome && (
+                            <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${outcome.className}`}>
+                                {outcome.label}
+                            </span>
+                        )}
                         <span className="text-xs text-white/50">
                             {session ? new Date(session.created_at).toLocaleString() : ""}
                         </span>
@@ -241,24 +212,27 @@ export default async function SessionDetailsPage({ params }: PageProps) {
                         <Activity className="h-4 w-4 text-primary" />
                         <h2 className="text-sm font-bold tracking-widest uppercase text-foreground">Visitor Inquiry</h2>
                     </div>
-                    <div className="rounded-xl border bg-white px-4 py-3 text-sm text-muted-foreground leading-relaxed min-h-[60px]">
-                        {session?.damage_description ?? "No inquiry message recorded."}
+                    <div className="rounded-xl border bg-white px-4 py-3 text-sm text-muted-foreground leading-relaxed min-h-[60px] space-y-2">
+                        <p>{session?.inquiry_message ?? "No inquiry message recorded."}</p>
+                        {session?.callback_preference && (
+                            <p className="text-xs font-medium text-primary">
+                                Preference: {session.callback_preference === "callback" ? "Requested a callback" : "Chose to book directly"}
+                            </p>
+                        )}
                     </div>
                 </div>
             </div>
 
             {/* Session outline */}
-            {session && !sessionErr && (
+            {session && (
                 <div className="rounded-xl border bg-indigo-50 p-5">
                     <h2 className="text-sm font-bold tracking-widest uppercase text-foreground mb-4">Session Outline</h2>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                         {[
-                            { label: "Created",        value: new Date(session.created_at).toLocaleString() },
-                            { label: "Intent",         value: inquiry.label },
-                            { label: "Service",        value: session.service_topic ?? "—" },
-                            { label: "Last Step",      value: lastStep },
-                            { label: "Lead Status",    value: leadStatus.label },
-                            { label: "Outcome",        value: outcome.label },
+                            { label: "Created",     value: new Date(session.created_at).toLocaleString() },
+                            { label: "Intent",      value: inquiry.label },
+                            { label: "Lead Status", value: leadStatus.label },
+                            { label: "Outcome",     value: outcome?.label ?? "—" },
                         ].map(({ label, value }) => (
                             <div key={label} className="rounded-xl border bg-white px-4 py-3">
                                 <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
@@ -317,41 +291,6 @@ export default async function SessionDetailsPage({ params }: PageProps) {
                 )}
             </div>
 
-            {/* Event timeline */}
-            <div className="rounded-xl border bg-indigo-50 p-5">
-                <h2 className="text-sm font-bold tracking-widest uppercase text-foreground mb-4">Event Timeline</h2>
-
-                {eventsErr ? (
-                    <p className="text-sm text-destructive">Error loading events: {eventsErr.message}</p>
-                ) : allEvents.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No recorded events for this session.</p>
-                ) : (
-                    <div className="relative space-y-0">
-                        {allEvents.map((e, i) => (
-                            <div key={e.id} className="flex gap-4">
-                                {/* Timeline spine */}
-                                <div className="flex flex-col items-center">
-                                    <div className="h-3 w-3 rounded-full bg-primary ring-4 ring-primary/10 shrink-0 mt-3.5" />
-                                    {i < allEvents.length - 1 && (
-                                        <div className="w-0.5 flex-1 bg-primary/20 my-1" />
-                                    )}
-                                </div>
-
-                                {/* Event card */}
-                                <div className="flex-1 pb-4">
-                                    <div className="rounded-xl border bg-white px-4 py-3">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <span className="text-sm font-semibold text-foreground">{fmtEventTitle(e.event_type)}</span>
-                                            <span className="text-[11px] text-muted-foreground shrink-0">{new Date(e.created_at).toLocaleTimeString()}</span>
-                                        </div>
-                                        <p className="mt-1 text-xs text-muted-foreground">{getEventValue(e)}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
         </div>
     );
 }
