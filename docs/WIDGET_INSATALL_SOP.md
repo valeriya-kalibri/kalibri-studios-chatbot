@@ -2,84 +2,91 @@
 
 ## What the client receives
 The client gets a single embed snippet from:
-Dashboard → Widget
+Dashboard → Widget Install
 
 They copy/paste it into their website before `</body>`.
 
-They do NOT need to configure any keys.
+They do NOT need to configure any keys or API URLs.
 
 ---
 
 ## What is the widget key?
-Each client has a unique `widget_key` stored in `chatbot_settings.widget_key`.
+Each client has a unique `widget_key` stored in `profiles.widget_key`.
 
-It’s a public identifier (NOT a secret like a password).  
-Its job is to let the public widget load the correct business configuration (phone/name) and attribute events to the right client.
+It's a public identifier (NOT a secret like a password).
+Its job is to let the public widget load the correct business configuration and attribute conversations to the right client.
 
-The embed code includes:
-`/widget/kalibri-widget.js?key=YOUR_WIDGET_KEY`
-
-So the key is already “baked in” for the client.
+The embed code includes it as a `data-widget-key` attribute:
+```html
+<script
+  src="https://k-ai.kalibristudios.ai/widget/kalibri-widget.js"
+  data-widget-key="CLIENT_WIDGET_KEY">
+</script>
+```
 
 ---
 
 ## Where does the widget key come from?
-On the Widget page load, if a user has no widget_key yet:
-- the app generates one (UUID)
-- upserts it into `chatbot_settings`
-
-This means the first time a client opens Dashboard → Widget, they automatically get a working snippet.
+`widget_key` is set during onboarding and stored in `profiles.widget_key`.
+Clients find their embed snippet on the Dashboard → Widget Install page.
 
 ---
 
 ## What domain does the widget load from?
-The embed snippet points to your hosted Kalibri app domain:
+The embed snippet points to the hosted app domain:
 
-`NEXT_PUBLIC_APP_URL`
+`NEXT_PUBLIC_APP_URL` (set in Vercel and `.env.local`)
 
-Examples:
-- Production: https://your-app.vercel.app
-- Local: http://localhost:3000
+Production: `https://k-ai.kalibristudios.ai`
 
-✅ You must set `NEXT_PUBLIC_APP_URL` in:
-- `.env.local`
-- Vercel project environment variables
-
-Without it, the widget install page will fall back to localhost / VERCEL_URL.
+The widget JS is served by a Next.js route handler at `/widget/kalibri-widget.js`.
+The API URL (`NEXT_PUBLIC_CHATBOT_API_URL`) is injected server-side — clients never
+need to configure it.
 
 ---
 
 ## How the public widget loads client settings
-Public widget script calls:
-`/api/widget/config?key=...`
+On load, the widget calls the Python backend:
+`GET /widget-config?key=WIDGET_KEY`
 
-That endpoint uses a service-role Supabase client so it works on public websites (no auth cookies).
+This returns:
+- `business_name`
+- `primary_color`
+- `widget_enabled`
+- `logo_url`
 
-It returns:
-- client_id
-- business_phone
-- business_name
+The backend uses Supabase service role — works on any public website (no auth cookies needed).
+
+---
+
+## How conversations work
+Every message the widget sends calls:
+`POST /chat` with `{ widget_key, session_id, message }`
+
+`session_id` is generated client-side (`crypto.randomUUID()`) and stored in `sessionStorage`.
+A new browser tab = a new session = a new lead record (intentional behavior).
 
 ---
 
 ## Troubleshooting
-### Widget doesn’t appear on client site
+
+### Widget doesn't appear on client site
 - Confirm snippet is placed before `</body>`
-- Confirm the script URL loads (open it directly in browser)
-- Confirm `NEXT_PUBLIC_APP_URL` is correct (points to production)
+- Open the script URL directly in a browser — it should return JavaScript
+- Confirm `NEXT_PUBLIC_APP_URL` in Vercel is set correctly (production domain)
 
-### Widget appears but Call/Text buttons don’t work
-- Client must fill Settings → business_phone
-- Confirm `chatbot_settings.business_phone` is populated
+### Widget appears but shows no business name / wrong color
+- Confirm `profiles.widget_key` matches the key in the snippet
+- Confirm `profiles.business_name` and `profiles.primary_color` are populated
+- Confirm the Python backend (`NEXT_PUBLIC_CHATBOT_API_URL`) is reachable
 
-### Config endpoint returns Invalid key
-- Confirm `chatbot_settings.widget_key` exists for that client
-- Regenerate widget key only if needed (rotate key means old embed snippets stop working)
+### Widget enabled = false
+- Check `profiles.widget_enabled` for that client — if false, the widget silently does not render
 
 ---
 
-## Key rotation policy (optional)
-If a client suspects abuse:
-- Generate a new widget_key in `chatbot_settings`
+## Key rotation policy
+If a client suspects abuse or their key was exposed:
+- Generate a new `widget_key` in `profiles`
 - Their old embed snippet stops working
-- They must paste the new snippet from Dashboard → Widget
+- They must paste the new snippet from Dashboard → Widget Install

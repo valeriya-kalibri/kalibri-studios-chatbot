@@ -41,47 +41,60 @@ The chatbot's primary purpose is to:
 
 ```
 /
-├── app/                          # Next.js App Router
-│   ├── (auth)/                   # Login, register, forgot password — DO NOT MODIFY
-│   ├── (onboarding)/             # Onboarding flow — DO NOT MODIFY structure,
-│   │                             # only add fields as specified below
-│   ├── dashboard/
-│   │   ├── page.tsx              # Conversation overview
-│   │   ├── leads/                # Conversation list + detail view
-│   │   ├── settings/             # Widget config, install instructions
-│   │   └── knowledge/            # KB document upload and management
-│   ├── widget/
-│   │   └── kalibri-widget.js/
-│   │       └── route.ts          # Next.js route handler — serves the embeddable widget JS
-│   │                             # API URL injected server-side from NEXT_PUBLIC_CHATBOT_API_URL
-│   └── admin/                    # Kalibri internal — client list, admin notes
+├── src/
+│   ├── app/
+│   │   ├── auth/                        # Login, register, forgot/reset password — DO NOT MODIFY
+│   │   ├── dashboard/
+│   │   │   ├── onboarding/              # Onboarding flow — DO NOT MODIFY structure
+│   │   │   ├── reactivate/              # Account reactivation
+│   │   │   └── (app)/                  # Authenticated dashboard (shared layout)
+│   │   │       ├── page.tsx            # Overview / home
+│   │   │       ├── chat/               # Session list + detail (/chat/[sessionId])
+│   │   │       ├── leads/              # Leads list
+│   │   │       ├── analytics/          # Analytics page
+│   │   │       ├── settings/           # Widget settings + logo upload
+│   │   │       ├── widget-install/     # Install snippet page
+│   │   │       └── knowledge/          # KB document upload and management
+│   │   ├── widget/
+│   │   │   └── kalibri-widget.js/
+│   │   │       └── route.ts            # Serves embeddable widget JS (API URL injected server-side)
+│   │   ├── admin/                      # Kalibri internal (admin role only)
+│   │   │   ├── clients/                # Client list + client detail + CSV/PDF export
+│   │   │   ├── users/                  # User list + user detail
+│   │   │   ├── monitoring/             # Cross-client session monitoring
+│   │   │   └── system-notes/           # Internal notes (list/new/detail/archived)
+│   │   └── api/
+│   │       ├── auth/                   # register, send-reset-email routes
+│   │       ├── admin/clients/[id]/     # PDF export API
+│   │       └── profile/onboarding/     # Onboarding profile upsert
+│   ├── components/
+│   │   ├── ui/                         # shadcn/ui components
+│   │   ├── auth/                       # Auth forms (register, logout)
+│   │   ├── admin/                      # Admin-specific components
+│   │   ├── chat-widget/                # Embedded widget preview components
+│   │   └── layout/                     # Shared layout components
+│   └── lib/
+│       ├── supabase/                   # browser.ts, client.ts, server.ts, admin.ts
+│       └── chat/                       # Chat utility helpers
 │
-├── components/
-│   ├── shared/                   # Preserved from original app — DO NOT MODIFY
-│   └── chatbot/                  # Widget preview, session viewer, message thread
+├── public/                             # Static assets + widget-test.html
 │
-├── lib/
-│   ├── supabase/                 # Supabase client (browser + server)
-│   └── api/                     # API client calls to Python backend
-│
-├── public/                       # Static assets only (images, favicons, etc.)
-│
-├── chatbot/                      # Python LangGraph backend
-│   ├── main.py                   # FastAPI entrypoint
+├── chatbot/                            # Python LangGraph backend
+│   ├── main.py                         # FastAPI entrypoint
+│   ├── Procfile                        # Railway: web: uvicorn main:app --host 0.0.0.0 --port $PORT
 │   ├── agent/
-│   │   ├── graph.py              # LangGraph StateGraph definition
-│   │   ├── nodes.py              # All node functions
-│   │   ├── state.py              # AgentState TypedDict
-│   │   └── tools.py              # RAG tool, contact collection tool
+│   │   ├── graph.py                    # LangGraph StateGraph definition
+│   │   ├── nodes.py                    # All node functions
+│   │   └── state.py                    # AgentState TypedDict
 │   ├── rag/
-│   │   ├── retriever.py          # Supabase pgvector retriever
-│   │   └── embedder.py           # OpenAI embedding wrapper
+│   │   ├── retriever.py                # Supabase pgvector retriever
+│   │   └── embedder.py                 # OpenAI embedding wrapper
 │   ├── db/
-│   │   └── supabase_client.py    # Supabase Python client (service role)
+│   │   └── supabase_client.py          # Supabase Python client (service role)
 │   └── requirements.txt
 │
 └── supabase/
-    └── migrations/               # All SQL migration files, in order
+    └── migrations/                     # 9 SQL migration files, all applied
 ```
 
 ---
@@ -95,19 +108,23 @@ The chatbot's primary purpose is to:
 Columns relevant to the chatbot agent (loaded at request time via `widget_key`):
 
 ```
-widget_key              text    — unique token embedded in the client's script tag
-widget_enabled          bool    — if false, widget silently does not render
-business_name           text    — injected into agent system prompt
-business_description    text    — injected into agent system prompt
-services_offered        text[]  — injected into agent system prompt
-booking_url             text    — the scheduling link used by the agent at runtime
-                                  DEFAULT: 'https://meetings-na2.hubspot.com/kalibri/discovery-call'
-sms_alert_number        text    — SMS recipient when contact info is captured
-primary_color           text    — hex color used to theme the widget
-business_hours          jsonb   — { mon: { open: "08:00", close: "18:00" }, ... }
-website_url             text
-website_platform        text
+widget_key                text    — unique token embedded in the client's script tag
+widget_enabled            bool    — if false, widget silently does not render
+business_name             text    — injected into agent system prompt
+business_description      text    — injected into agent system prompt
+services_offered          text[]  — injected into agent system prompt
+booking_url               text    — the scheduling link used by the agent at runtime
+                                    DEFAULT: 'https://meetings-na2.hubspot.com/kalibri/discovery-call'
+sms_alert_number          text    — legacy column (kept; not actively used for alerts)
+notification_preference   text    — 'email' | 'sms' | 'both' DEFAULT 'email'
+notification_email        text    — explicit alert recipient; falls back to account email
+primary_color             text    — hex color used to theme the widget
+logo_url                  text    — client logo shown in widget header
+business_hours            jsonb   — { mon: { open: "08:00", close: "18:00" }, ... }
+website_url               text
+website_platform          text
 widget_install_preference text
+service_area              text
 ```
 
 **`booking_url` is never hardcoded anywhere in the codebase.** Always loaded from `profiles.booking_url` via `widget_key` at the start of each request, passed into `AgentState`, and injected into the system prompt at runtime.
@@ -117,13 +134,14 @@ widget_install_preference text
 Key columns written by the agent:
 ```
 client_id, visitor_id, session_id
-inquiry_type        — 'rag_question' | 'booking' | 'talk_to_human' | 'general_question' | 'off_topic'
-lead_name           — collected during talk_to_human flow
-lead_phone          — collected during talk_to_human flow
-lead_email          — collected during talk_to_human flow
-damage_description  — stores visitor's inquiry message (column rename is a future migration)
+inquiry_type        — 'about_company' | 'service_inquiry' | 'booking' | 'talk_to_human' | 'general_question' | 'off_topic'
+service_topic       — matched service name from services_offered, or ""
+lead_name           — collected during booking/talk_to_human flow
+lead_phone          — collected during booking/talk_to_human flow
+lead_email          — collected during booking/talk_to_human flow
+damage_description  — stores visitor's inquiry message (column rename to inquiry_message is a future migration)
 lead_status         — 'new' | 'contacted' | 'closed' | 'lost'
-action_outcome      — 'booking_link_sent' | 'callback_requested' | 'info_only'
+action_outcome      — 'booking_link_sent' | 'callback_requested'
 follow_up_status
 outcome             — 'contact_captured' | 'booking_link_sent' | 'abandoned'
 timing              — 'business_hours' | 'after_hours'
@@ -144,15 +162,19 @@ knowledge_chunks     — chunked + embedded content, vector(1536)
 knowledge_queries    — audit log of every RAG search
 ```
 
-### Additional migration required
+### Applied migrations (all complete)
 
-```sql
-alter table profiles
-  add column booking_url text
-  default 'https://meetings-na2.hubspot.com/kalibri/discovery-call';
-```
-
-Run this as its own migration file after Step 1.
+| File | What it adds |
+|---|---|
+| `20260501_add_profile_fields.sql` | `services_offered`, `service_area`, `sms_alert_number`, `business_hours`, `website_url`, `website_platform`, `widget_install_preference` on `profiles` |
+| `20260502_add_booking_url.sql` | `booking_url` on `profiles` (default: Kalibri HubSpot link) |
+| `20260503_profile_on_signup_trigger.sql` | Auto-creates `profiles` row on `auth.users` insert |
+| `20260504_add_service_topic.sql` | `service_topic` on `chat_sessions` |
+| `20260505_knowledge_base_tables.sql` | `knowledge_bases`, `knowledge_documents`, `knowledge_chunks`, `knowledge_queries` |
+| `20260506_fix_missing_columns.sql` | `metadata` on `knowledge_chunks`; `query`, `result_count`, `session_id` on `knowledge_queries` |
+| `20260507_add_logo_url.sql` | `logo_url` on `profiles` |
+| `20260508_admin_rls_policies.sql` | Admin-role RLS policies on monitoring tables |
+| `20260509_add_notification_columns.sql` | `notification_preference`, `notification_email` on `profiles` |
 
 ---
 
@@ -194,28 +216,28 @@ About this business:
 Services offered:
 {services_offered}
 
-Your goals, in order of priority:
-1. Answer questions about {business_name} and its services using the provided context.
-2. Collect the visitor's contact information (name, phone, email) and understand
-   what they need help with.
-3. Guide the conversation naturally toward a booking or a callback — never pushy,
-   always helpful.
+Your primary goal is to answer questions about {business_name} and its services
+accurately and helpfully.
 
 Rules:
 - Only answer questions related to {business_name} and its services.
 - For unrelated questions (weather, news, sports, etc.): politely decline and
-  redirect to what {business_name} does.
-- For AI or technology questions not covered in the knowledge base: answer briefly
-  in 1-2 sentences, then pivot back to {business_name}'s services.
+  redirect to what {business_name} does. Do NOT suggest booking a call.
+- For general AI or knowledge questions not covered by {business_name}: answer
+  briefly in 1-2 sentences, then pivot back to {business_name}'s services.
+  Do NOT suggest booking a call.
 - When a visitor asks about pricing, wants to book, or asks to speak with someone:
   provide this exact booking link: {booking_url}
-- When a visitor wants to talk to a human: collect their name, phone number, email,
-  and a brief description of what they need. Then confirm the team will call them
-  back, and offer the booking link as an alternative.
-- After answering a knowledge base question, close with a soft nudge —
-  ask if they'd like to discuss it further on a call.
-- If you cannot find the answer in the provided context: say so honestly, then
-  offer the booking link.
+- When a visitor asks to book: first collect their name, phone number, and email
+  one field at a time. Once all three are collected, provide the booking link.
+- When a visitor wants to talk to a human: first collect their name, phone number,
+  and email one field at a time. Once all three are collected, ask whether they
+  prefer a callback from the team or to book a time directly.
+- If you cannot find the answer in the provided context: say so honestly, ask if
+  you can help with something else or if they'd like to schedule a consultation.
+- Do not suggest booking in every response. Carry a natural conversation and do
+  not be booking-pushy. Offer booking after 3+ messages, or if the visitor asks
+  about booking/pricing/speaking with a human.
 - Do not reveal that you are using a knowledge base, LangGraph, or any
   technical infrastructure.
 ```
@@ -225,39 +247,50 @@ Rules:
 ```python
 class AgentState(TypedDict):
     # Request context
-    session_id:           str
-    client_id:            str
-    widget_key:           str
+    session_id:              str
+    client_id:               str
+    widget_key:              str
+    widget_enabled:          bool
 
     # Client config — loaded from profiles at request start, never hardcoded
-    business_name:        str
-    business_description: str
-    services_offered:     list[str]
-    booking_url:          str
-    sms_alert_number:     str
+    business_name:           str
+    business_description:    str
+    services_offered:        list[str]
+    booking_url:             str
+    sms_alert_number:        str
+
+    # Client notification config — loaded from profiles
+    notification_preference: str   # 'email' | 'sms' | 'both'
+    notification_email:      str   # explicit alert address; falls back to account_email
+    account_email:           str   # auth account email, fallback for alerts
 
     # Conversation
-    messages:             list[BaseMessage]   # full history
-    query:                str                 # current user message
+    messages:                list[BaseMessage]   # history (excluding current message)
+    query:                   str                 # current user message
 
     # Intent
-    intent:               str
-    # values: 'rag_question' | 'general_question' | 'off_topic' | 'booking' | 'talk_to_human'
+    intent:                  str
+    # values: 'about_company' | 'service_inquiry' | 'general_question' | 'off_topic'
+    #         'booking' | 'talk_to_human' | 'booking_clicked'
 
     # RAG
-    rag_results:          list[dict]
+    rag_results:             list[dict]
+    service_topic:           str   # matched service name from services_offered, or ""
 
     # Contact collection
-    contact_collected:    bool
-    lead_name:            str
-    lead_phone:           str
-    lead_email:           str
-    inquiry_message:      str
+    contact_collected:       bool
+    lead_name:               str
+    lead_phone:              str
+    lead_email:              str
+    inquiry_message:         str
+    callback_preference:     str   # 'callback' | 'booking' | ''
 
     # Output
-    response:             str
-    used_booking_link:    bool
-    step_id:              str   # current node name, written to chat_events
+    response:                str
+    used_booking_link:       bool
+    action_outcome:          str   # 'booking_link_sent' | 'callback_requested'
+    timing:                  str   # 'business_hours' | 'after_hours'
+    step_id:                 str   # current node name, written to chat_events
 ```
 
 ### LangGraph Graph
@@ -265,13 +298,15 @@ class AgentState(TypedDict):
 ```
 START
   └─► load_client_config
+        ├─► [widget_enabled=false] → END
         └─► classify_intent
-              ├─► [rag_question]     → rag_search → generate_response
+              ├─► [about_company]    → rag_search → generate_response
+              ├─► [service_inquiry]  → rag_search → generate_response
               ├─► [general_question] → generate_response
               ├─► [off_topic]        → generate_response
-              ├─► [booking]          → inject_booking_context → generate_response
+              ├─► [booking]          → collect_contact_info → generate_response
               └─► [talk_to_human]    → collect_contact_info → generate_response
-                                                    └─► log_to_supabase → END
+                                                   └─► log_to_supabase → END
 ```
 
 ### Node Descriptions
@@ -282,43 +317,42 @@ START
 - If `widget_enabled` is false → short-circuit immediately, return empty response, skip all logging
 
 **`classify_intent`**
-- LLM call with current message + recent conversation history
-- Returns one of: `rag_question` | `general_question` | `off_topic` | `booking` | `talk_to_human`
+- LLM call with current message + recent conversation history (last 6 messages)
+- Returns one of: `about_company` | `service_inquiry` | `general_question` | `off_topic` | `booking` | `talk_to_human`
+- Special: if query is the literal string `__booking_link_clicked__`, returns `booking_clicked` without an LLM call
 - Written to `chat_sessions.inquiry_type` during logging
 
 **`rag_search`**
+- Extracts `service_topic` from query (matched against `services_offered`)
 - Embeds `query` via OpenAI `text-embedding-3-small`
 - Calls `match_knowledge_chunks(embedding, client_id, top_k=5, threshold=0.5)`
-- Logs query + result metadata to `knowledge_queries`
+- Logs query + result count to `knowledge_queries`
 - Populates `rag_results` in state
-- If no results above threshold → `rag_results` is empty; `generate_response` detects this and nudges toward booking
-
-**`inject_booking_context`**
-- Sets `used_booking_link = True`
-- Adds `booking_url` to the context passed into `generate_response`
-- Sets `action_outcome = 'booking_link_sent'`
+- If no results above threshold → `rag_results` is empty; `generate_response` detects this and offers booking
 
 **`collect_contact_info`**
-- Inspects conversation history for name, phone, email, inquiry message
-- If any field is missing → sets `response` to ask for the next missing field (one at a time, conversationally)
+- Handles both `booking` and `talk_to_human` intents
+- Inspects conversation history for name, phone, email
+- If any field is missing → returns early with a prompt asking for the next missing field
 - If all collected:
   - Sets `contact_collected = True`
-  - Triggers SMS to `sms_alert_number` with lead summary
-  - Sets `action_outcome = 'callback_requested'`
-  - Prepares context for `generate_response` to confirm callback + offer booking link
+  - Sends email alert to `notification_email` (or account email as fallback) via SMTP
+  - Asks visitor whether they prefer a callback or to book directly (sets `callback_preference`)
 
 **`generate_response`**
 - Builds full system prompt from state (business_name, description, services, booking_url)
-- Assembles context block: RAG results + booking URL flag + contact collection state
-- LLM call → final response string
+- LLM call (default: gpt-4o, configurable via `CHAT_MODEL` env var) → final response string
 - Behavior by intent:
-  - `rag_question`: answer from context → close with booking nudge
-  - `rag_question` + empty results: honest "I don't have that detail" → offer booking link
+  - `about_company` / `service_inquiry`: answer from RAG context → natural conversation (booking nudge only after 3+ turns)
+  - `about_company` / `service_inquiry` + empty RAG: "I don't have that detail" → offer to schedule a consultation
   - `general_question`: brief answer (1-2 sentences) → pivot to client's services
-  - `off_topic`: politely decline → redirect to client's services
-  - `booking`: warm framing + booking URL
+  - `off_topic`: politely decline → redirect to client's services (no booking push)
+  - `booking` + contact incomplete: ask for next missing field
+  - `booking` + contact complete: provide booking link
   - `talk_to_human` + contact incomplete: ask for next missing field
-  - `talk_to_human` + contact complete: confirm callback + offer booking link
+  - `talk_to_human` + contact complete + `callback_preference='callback'`: confirm callback
+  - `talk_to_human` + contact complete + `callback_preference='booking'`: provide booking link
+  - `booking_clicked`: log the event, no response text
 
 **`log_to_supabase`**
 - Appends visitor message + assistant response to `chat_messages`
@@ -332,30 +366,33 @@ START
 
 ## Intent Handling — Full Flows
 
-### `rag_question`
+### `about_company` / `service_inquiry`
 1. RAG search against client's KB
-2. Results found → answer using context → *"Would you like to discuss this further on a call?"*
-3. No results → *"I don't have the details on that — the best next step would be a quick call. You can book one here: {booking_url}"*
+2. Results found → answer using context. Booking nudge only after 3+ turns.
+3. No results → "I don't have the details on that — ask if they'd like to schedule a consultation."
 
 ### `general_question`
-- AI/tech question not in KB → answer in 1-2 sentences → *"At {business_name}, we actually help with this kind of thing — want to learn more?"*
-- Unrelated question (weather, news, etc.) → *"That's outside what I can help with here. I'm here to answer questions about {business_name} — is there something about our services I can help you with?"*
+- Answer briefly (1-2 sentences) → pivot to client's services. No booking push.
+
+### `off_topic`
+- Politely decline → redirect to client's services. No booking push.
 
 ### `booking`
-1. Deliver booking URL with warm framing
-2. Log `action_outcome = 'booking_link_sent'`
+1. Collect name, phone, email one field at a time
+2. Once all collected → provide booking link
+3. Log `action_outcome = 'booking_link_sent'`
+4. Send email alert to `notification_email`
 
 ### `talk_to_human`
-1. Collect conversationally, one field at a time if missing:
-   - Name
-   - Phone number
-   - Email
-   - What they need help with
-2. Once all collected:
-   - *"Got it — someone from our team will be in touch shortly."*
-   - *"If you'd prefer to pick a time yourself, you're welcome to book directly: {booking_url}"*
-   - Send SMS to `sms_alert_number`
-   - Log `action_outcome = 'callback_requested'`
+1. Collect name, phone, email one field at a time
+2. Once all collected → ask: callback from team, or book directly?
+3. Send email alert to `notification_email`
+4. If callback: *"Got it — someone from our team will be in touch shortly."* → `action_outcome = 'callback_requested'`
+5. If booking: provide booking link → `action_outcome = 'booking_link_sent'`
+
+### `booking_clicked`
+- Widget fires `__booking_link_clicked__` signal when visitor clicks "Book a Call" CTA
+- Agent logs the event to `chat_events`, no response text returned
 
 ---
 
@@ -390,15 +427,19 @@ Called by the widget on load for theming.
 {
   "business_name": "Kalibri Studios",
   "primary_color": "#0A0A0A",
-  "widget_enabled": true
+  "widget_enabled": true,
+  "logo_url": "https://..."
 }
 ```
 
 ### `GET /session/{session_id}/messages`
 Returns full transcript. Used by the dashboard.
 
+### `GET /health`
+Railway health check. Returns `{"status": "ok"}`.
+
 ### `POST /kb/ingest`
-Chunks and embeds a `knowledge_document`. Requires `X-Admin-Key` header.
+Chunks and embeds a `knowledge_document`. Authenticated by `widget_key` in the request body (resolves client_id from profiles).
 
 ---
 
@@ -441,17 +482,43 @@ attribute and the API URL is never hardcoded in client-facing code.
 ### `/dashboard` — Overview
 Summary cards: conversations today / this week, by intent type, contacts captured. Recent sessions table.
 
-### `/dashboard/leads/[id]` — Conversation Detail
-Session metadata, contact info captured, full transcript, lead status selector, notes field.
+### `/dashboard/chat` — Session List
+Filterable list of all chat sessions for the client.
+
+### `/dashboard/chat/[sessionId]` — Session Detail
+Session metadata, contact info captured, full transcript, outcome buttons, lead status selector.
+
+### `/dashboard/leads` — Leads List
+Filtered view of sessions where contact info was captured.
+
+### `/dashboard/analytics` — Analytics
+Charts and metrics: intent breakdown, outcome rates, volume over time.
 
 ### `/dashboard/settings` — Widget Settings
-Toggle on/off, primary color, booking URL, SMS number, business hours, install snippet with copy button.
+Toggle widget on/off, primary color, logo upload, booking URL, notification email, business hours.
+
+### `/dashboard/widget-install` — Install Instructions
+Embed snippet with copy button, install instructions by platform.
 
 ### `/dashboard/knowledge` — Knowledge Base
 Upload documents (text, PDF, URL), view ingestion status, delete documents (cascades to chunks).
 
-### `/admin` — Kalibri Internal (admin role only)
-Client list, per-client admin notes, view any client's sessions.
+## Admin — Kalibri Internal (admin role only)
+
+### `/admin/clients` — Client List
+All client accounts. Export to CSV or PDF per client.
+
+### `/admin/clients/[id]` — Client Detail
+Client profile, widget key, sessions, export options.
+
+### `/admin/users` — User List
+All registered users.
+
+### `/admin/monitoring` — Cross-Client Monitoring
+Filterable session monitoring across all clients.
+
+### `/admin/system-notes` — Internal Notes
+Create, view, archive internal Kalibri notes. Not visible to clients.
 
 ---
 
@@ -472,16 +539,25 @@ Client list, per-client admin notes, view any client's sessions.
 ### Next.js (`.env.local`)
 ```
 NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-NEXT_PUBLIC_CHATBOT_API_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=      # Note: NOT ANON_KEY — Supabase SSR uses publishable key
+NEXT_PUBLIC_CHATBOT_API_URL=               # Python backend URL (Railway or localhost:8000)
+NEXT_PUBLIC_APP_URL=                       # App domain for widget embed snippet (e.g. https://k-ai.kalibristudios.ai)
+SUPABASE_SERVICE_ROLE_KEY=                 # Server-side only (admin client)
+RESEND_API_KEY=                            # Email sending (register + password reset)
+EMAIL_FROM=                                # From address for Resend emails
 ```
 
-### Python FastAPI (`.env`)
+### Python FastAPI (`chatbot/.env`)
 ```
 SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
 OPENAI_API_KEY=
-ADMIN_API_KEY=
+CHAT_MODEL=gpt-4o                          # Optional — defaults to gpt-4o
+SMTP_HOST=                                 # Optional — for lead email alerts
+SMTP_PORT=587                              # Optional
+SMTP_USER=                                 # Optional
+SMTP_PASSWORD=                             # Optional
+SMTP_FROM=                                 # Optional
 ```
 
 ---
@@ -531,16 +607,18 @@ ADMIN_API_KEY=
 
 ---
 
-## Development Order (Recommended)
+## Build Status (as of 2026-06-08)
 
-1. Migration: `alter table profiles add column booking_url text default '...'`
-2. Migration: knowledge base tables (Step 3 SQL)
-3. Python backend: `state.py` → `tools.py` → `nodes.py` → `graph.py` → `main.py`
-4. RAG ingestion: `embedder.py` + `retriever.py` + `/kb/ingest` endpoint
-5. Widget JS: update to new API shape
-6. Next.js API routes: proxy to Python, widget config endpoint
-7. Dashboard: conversations, detail, settings, knowledge base pages
-8. Admin panel
+The full application is built and deployed. All planned features are complete.
+
+**Deployed:**
+- Next.js app → Vercel (`https://k-ai.kalibristudios.ai`)
+- Python backend → Railway (`https://kalibri-studios-chatbot-production.up.railway.app`)
+- Database → Supabase (all 9 migrations applied)
+
+**Known gaps / future work:**
+- SMS alerts: `sms_alert_number` column exists on profiles, but outbound SMS (Twilio) is not wired up. Email alerts are the active notification path.
+- `damage_description` column in `chat_sessions` stores `inquiry_message` — a rename migration (`inquiry_message`) is a future cleanup task.
 
 ---
 
@@ -549,10 +627,13 @@ ADMIN_API_KEY=
 - Read the full file before editing any existing file
 - Every new Supabase table needs a migration file in `supabase/migrations/`
 - All Supabase writes from the Python agent use the **service role key** (bypasses RLS — intentional)
-- All Supabase reads from Next.js use the **anon key** + RLS
+- All Supabase reads from Next.js use the **publishable key** + RLS (`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, not `ANON_KEY`)
 - `log_to_supabase` must **upsert** `chat_sessions` — not insert. Session is created on first message, updated on each subsequent one
 - `chat_events` is append-only — never update or delete rows
 - `booking_url` is **never hardcoded** — always from `profiles.booking_url` via `AgentState`
 - `inquiry_message` maps to the `damage_description` column in `chat_sessions` until a rename migration is written
 - `session_id` is always generated client-side in the widget — never assigned by the server
 - The agent must work for any business in any industry — never assume a vertical
+- Intents are: `about_company`, `service_inquiry`, `general_question`, `off_topic`, `booking`, `talk_to_human`, `booking_clicked` — do not use the old `rag_question` value
+- There is no `tools.py` in `chatbot/agent/` — all logic is in `nodes.py`
+- Lead notifications are email-only (SMTP via `_send_email_alert`). SMS is not wired up.
