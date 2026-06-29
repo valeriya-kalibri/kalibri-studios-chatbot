@@ -106,20 +106,23 @@ export default async function DashboardPage() {
                 .from("chat_sessions")
                 .select("id, created_at, inquiry_type, lead_status, outcome, lead_name, action_outcome, follow_up_status")
                 .eq("client_id", userId)
-                .eq("outcome", "contact_captured")
+                .in("outcome", ["contact_captured", "partial_contact"])
                 .order("created_at", { ascending: false })
                 .limit(50),
         ]);
 
+        const isLead = (s: { outcome: string | null }) =>
+            s.outcome === "contact_captured" || s.outcome === "partial_contact";
+
         const todayData = todayRes.data ?? [];
         todaySessions = todayData.length;
-        todayLeads = todayData.filter(s => s.outcome === "contact_captured").length;
+        todayLeads = todayData.filter(isLead).length;
 
-        weekLeads = (weekRes.data ?? []).filter(s => s.outcome === "contact_captured").length;
+        weekLeads = (weekRes.data ?? []).filter(isLead).length;
 
         const allData = allRes.data ?? [];
         allSessions = allData.length;
-        allLeads = allData.filter(s => s.outcome === "contact_captured").length;
+        allLeads = allData.filter(isLead).length;
 
         recentSessions = (recentRes.data ?? []) as SessionRow[];
 
@@ -269,7 +272,7 @@ export default async function DashboardPage() {
                         {recentSessions.map((s) => {
                             const inq = inquiryBadge(s.inquiry_type);
                             const InqIcon = inq.icon;
-                            const captured = s.outcome === "contact_captured";
+                            const captured = !!s.lead_name;
                             return (
                                 <Link
                                     key={s.id}

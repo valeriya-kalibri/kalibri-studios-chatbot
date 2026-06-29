@@ -497,13 +497,19 @@ async def log_to_supabase(state: AgentState) -> dict:
     if action_outcome:
         session_data["action_outcome"] = action_outcome
 
-    # Check before upsert whether this session already has contact captured
+    _outcome_rank = {"contact_captured": 4, "partial_contact": 3, "booking_link_sent": 2, "booking_confirmed": 2, "abandoned": 1}
     first_capture = False
-    if contact_collected:
-        try:
-            prior = supabase.table("chat_sessions").select("outcome").eq("id", state["session_id"]).maybe_single().execute()
-            first_capture = not (prior.data and prior.data.get("outcome") == "contact_captured")
-        except Exception:
+    try:
+        prior = supabase.table("chat_sessions").select("outcome").eq("id", state["session_id"]).maybe_single().execute()
+        prior_outcome = prior.data.get("outcome") if prior.data else None
+        if prior_outcome == "contact_captured":
+            first_capture = False
+        elif contact_collected:
+            first_capture = True
+        if _outcome_rank.get(prior_outcome or "", 0) > _outcome_rank.get(outcome, 0):
+            session_data["outcome"] = prior_outcome
+    except Exception:
+        if contact_collected:
             first_capture = True
 
     try:
