@@ -1,4 +1,3 @@
-import asyncio
 import os
 import uuid
 
@@ -58,21 +57,19 @@ async def chat(req: ChatRequest):
     supabase = get_supabase()
 
     # Load conversation history and any previously captured lead fields
-    history_res, session_res = await asyncio.gather(
-        asyncio.to_thread(
-            lambda: supabase.table("chat_messages")
-                .select("role,content")
-                .eq("session_id", session_id)
-                .order("created_at")
-                .execute()
-        ),
-        asyncio.to_thread(
-            lambda: supabase.table("chat_sessions")
-                .select("lead_name,lead_phone,lead_email,inquiry_message,callback_preference")
-                .eq("id", session_id)
-                .maybe_single()
-                .execute()
-        ),
+    history_res = (
+        supabase.table("chat_messages")
+        .select("role,content")
+        .eq("session_id", session_id)
+        .order("created_at")
+        .execute()
+    )
+    session_res = (
+        supabase.table("chat_sessions")
+        .select("lead_name,lead_phone,lead_email,inquiry_message,callback_preference")
+        .eq("id", session_id)
+        .maybe_single()
+        .execute()
     )
 
     messages = []
