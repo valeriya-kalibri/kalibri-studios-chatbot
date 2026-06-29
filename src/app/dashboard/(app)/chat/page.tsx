@@ -34,6 +34,7 @@ function inquiryBadge(value: string | null): BadgeStyle & { icon: React.ElementT
 function outcomeBadge(value: string | null): BadgeStyle {
     switch (value) {
         case "contact_captured":   return { label: "Contact captured",   className: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+        case "partial_contact":    return { label: "Partial contact",    className: "bg-amber-50 text-amber-700 border-amber-200" };
         case "booking_link_sent":  return { label: "Booking link sent",  className: "bg-blue-50 text-blue-700 border-blue-200" };
         case "callback_requested": return { label: "Callback requested", className: "bg-purple-50 text-purple-700 border-purple-200" };
         case "abandoned":          return { label: "Abandoned",          className: "bg-red-50 text-red-600 border-red-200" };

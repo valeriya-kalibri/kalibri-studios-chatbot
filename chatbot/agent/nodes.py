@@ -377,8 +377,9 @@ async def generate_response(state: AgentState) -> dict:
             missing = _missing_fields(state)
             if missing:
                 context_parts.append(
-                    f"Before sending the booking link, collect the visitor's contact details one field at a time. "
-                    f"Next field to ask for: {missing[0]}"
+                    f"You MUST ask only for the visitor's {missing[0]}. "
+                    f"Do not confirm a callback, send a booking link, or say anything else — "
+                    f"only ask for their {missing[0]}."
                 )
 
     elif intent == "talk_to_human":
@@ -405,8 +406,9 @@ async def generate_response(state: AgentState) -> dict:
             missing = _missing_fields(state)
             if missing:
                 context_parts.append(
-                    f"Collect contact info one field at a time. "
-                    f"Next field to ask for: {missing[0]}"
+                    f"You MUST ask only for the visitor's {missing[0]}. "
+                    f"Do not confirm a callback, send a booking link, or say anything else — "
+                    f"only ask for their {missing[0]}."
                 )
 
     if (
@@ -459,6 +461,8 @@ async def log_to_supabase(state: AgentState) -> dict:
     outcome = "abandoned"
     if contact_collected:
         outcome = "contact_captured"
+    elif state.get("lead_name"):
+        outcome = "partial_contact"
     elif intent == "booking_clicked":
         outcome = "booking_confirmed"
     elif state.get("used_booking_link"):

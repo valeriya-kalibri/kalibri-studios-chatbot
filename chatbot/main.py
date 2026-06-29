@@ -1,3 +1,4 @@
+import asyncio
 import os
 import uuid
 
@@ -56,20 +57,35 @@ async def chat(req: ChatRequest):
     session_id = req.session_id or str(uuid.uuid4())
     supabase = get_supabase()
 
-    # Load conversation history for this session
-    history_res = (
-        supabase.table("chat_messages")
-        .select("role,content")
-        .eq("session_id", session_id)
-        .order("created_at")
-        .execute()
+    # Load conversation history and any previously captured lead fields
+    history_res, session_res = await asyncio.gather(
+        asyncio.to_thread(
+            lambda: supabase.table("chat_messages")
+                .select("role,content")
+                .eq("session_id", session_id)
+                .order("created_at")
+                .execute()
+        ),
+        asyncio.to_thread(
+            lambda: supabase.table("chat_sessions")
+                .select("lead_name,lead_phone,lead_email,inquiry_message,callback_preference")
+                .eq("id", session_id)
+                .maybe_single()
+                .execute()
+        ),
     )
+
     messages = []
     for row in history_res.data or []:
         if row["role"] == "visitor":
             messages.append(HumanMessage(content=row["content"]))
         elif row["role"] == "bot":
             messages.append(AIMessage(content=row["content"]))
+
+    prior = session_res.data or {}
+    lead_name = prior.get("lead_name") or ""
+    lead_phone = prior.get("lead_phone") or ""
+    lead_email = prior.get("lead_email") or ""
 
     initial_state: AgentState = {
         "session_id": session_id,
@@ -86,12 +102,12 @@ async def chat(req: ChatRequest):
         "intent": "",
         "rag_results": [],
         "service_topic": "",
-        "contact_collected": False,
-        "lead_name": "",
-        "lead_phone": "",
-        "lead_email": "",
-        "inquiry_message": "",
-        "callback_preference": "",
+        "contact_collected": bool(lead_name and lead_phone and lead_email),
+        "lead_name": lead_name,
+        "lead_phone": lead_phone,
+        "lead_email": lead_email,
+        "inquiry_message": prior.get("inquiry_message") or "",
+        "callback_preference": prior.get("callback_preference") or "",
         "notification_preference": "",
         "notification_email": "",
         "account_email": "",
