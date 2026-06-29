@@ -169,18 +169,17 @@ const topics: Topic[] = [
         content: (
             <div className="space-y-3 text-sm text-muted-foreground">
                 <p>
-                    The <strong className="text-foreground">Analytics</strong> tab gives you charts and metrics to
-                    understand how your chatbot is performing over time.
+                    The <strong className="text-foreground">Analytics</strong> tab gives you metrics to understand
+                    how your chatbot is performing. You can filter by time range (7 / 30 / 90 days) and by intent type.
                 </p>
                 <ul className="space-y-2 list-none">
-                    <li><span className="font-semibold text-foreground">Intent breakdown</span> — pie or bar chart showing what visitors are most commonly asking about.</li>
-                    <li><span className="font-semibold text-foreground">Outcome rates</span> — how many sessions end in a captured lead vs. abandoned.</li>
-                    <li><span className="font-semibold text-foreground">Volume over time</span> — daily or weekly session volume to spot traffic trends.</li>
+                    <li><span className="font-semibold text-foreground">Total Sessions</span> — all conversations in the selected period.</li>
+                    <li><span className="font-semibold text-foreground">Contacts Captured</span> — sessions where at least a visitor name was captured.</li>
+                    <li><span className="font-semibold text-foreground">Conversion Rate</span> — contacts captured divided by total sessions.</li>
+                    <li><span className="font-semibold text-foreground">Outcome breakdown</span> — how conversations ended: contact captured, booking opened, booking link sent, callback requested, or abandoned.</li>
+                    <li><span className="font-semibold text-foreground">Service Inquiries</span> — which specific services visitors asked about, pulled from all conversation types. A visitor who asked about &quot;AI Voice Agent&quot; and then booked will appear here even though the session&apos;s intent is &quot;Booking&quot;. This gives you a true picture of what&apos;s driving interest.</li>
+                    <li><span className="font-semibold text-foreground">Intent breakdown</span> — how sessions are distributed across intent types: About Us, Service Inquiry, Booking, Talk to Human, General, Off Topic.</li>
                 </ul>
-                <p>
-                    Use analytics to identify which services drive the most inquiries, whether visitors are
-                    converting, and when your peak traffic times are.
-                </p>
             </div>
         ),
     },
