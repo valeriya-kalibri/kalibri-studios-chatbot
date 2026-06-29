@@ -56,7 +56,7 @@ async def chat(req: ChatRequest):
     session_id = req.session_id or str(uuid.uuid4())
     supabase = get_supabase()
 
-    # Load conversation history and any previously captured lead fields
+    # Load conversation history for this session
     history_res = (
         supabase.table("chat_messages")
         .select("role,content")
@@ -64,25 +64,12 @@ async def chat(req: ChatRequest):
         .order("created_at")
         .execute()
     )
-    session_res = (
-        supabase.table("chat_sessions")
-        .select("lead_name,lead_phone,lead_email")
-        .eq("id", session_id)
-        .maybe_single()
-        .execute()
-    )
-
     messages = []
     for row in history_res.data or []:
         if row["role"] == "visitor":
             messages.append(HumanMessage(content=row["content"]))
         elif row["role"] == "bot":
             messages.append(AIMessage(content=row["content"]))
-
-    prior = session_res.data or {}
-    lead_name = prior.get("lead_name") or ""
-    lead_phone = prior.get("lead_phone") or ""
-    lead_email = prior.get("lead_email") or ""
 
     initial_state: AgentState = {
         "session_id": session_id,
@@ -99,10 +86,10 @@ async def chat(req: ChatRequest):
         "intent": "",
         "rag_results": [],
         "service_topic": "",
-        "contact_collected": bool(lead_name and lead_phone and lead_email),
-        "lead_name": lead_name,
-        "lead_phone": lead_phone,
-        "lead_email": lead_email,
+        "contact_collected": False,
+        "lead_name": "",
+        "lead_phone": "",
+        "lead_email": "",
         "inquiry_message": "",
         "callback_preference": "",
         "notification_preference": "",

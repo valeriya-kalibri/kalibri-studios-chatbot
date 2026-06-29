@@ -608,14 +608,14 @@ SMTP_FROM=                                 # Optional
 
 ---
 
-## Build Status (as of 2026-06-08)
+## Build Status (as of 2026-06-29)
 
 The full application is built and deployed. All planned features are complete.
 
 **Deployed:**
 - Next.js app → Vercel (`https://k-ai.kalibristudios.ai`)
 - Python backend → Railway (`https://kalibri-studios-chatbot-production.up.railway.app`)
-- Database → Supabase (all 9 migrations applied)
+- Database → Supabase (10 migrations applied)
 
 **Known gaps / future work:**
 - SMS alerts: `sms_alert_number` column exists on profiles, but outbound SMS (Twilio) is not wired up. Email alerts (Resend) are the active notification path.
@@ -636,3 +636,7 @@ The full application is built and deployed. All planned features are complete.
 - Intents are: `about_company`, `service_inquiry`, `general_question`, `off_topic`, `booking`, `talk_to_human`, `booking_clicked` — do not use the old `rag_question` value
 - There is no `tools.py` in `chatbot/agent/` — all logic is in `nodes.py`
 - Lead notifications are email-only (Resend via `_send_email_alert`). SMS is not wired up.
+- `_send_email_alert` is called via `asyncio.to_thread` inside `log_to_supabase` — keeps it off the async event loop
+- `RESEND_API_KEY` and `EMAIL_FROM` must be set in Railway env vars for email alerts to send
+- Do NOT add a `chat_sessions` read to `main.py` — `collect_contact_info` re-extracts all contact fields from full conversation history on every turn; a duplicate DB read is unnecessary and causes 500s for new sessions (no row exists yet)
+- `chat_sessions.outcome` valid values: `'contact_captured'` | `'partial_contact'` | `'booking_link_sent'` | `'abandoned'` — `partial_contact` means name was captured but phone/email were not
