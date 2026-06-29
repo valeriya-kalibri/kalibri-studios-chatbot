@@ -66,7 +66,7 @@ async def chat(req: ChatRequest):
     )
     session_res = (
         supabase.table("chat_sessions")
-        .select("lead_name,lead_phone,lead_email,inquiry_message,callback_preference")
+        .select("lead_name,lead_phone,lead_email")
         .eq("id", session_id)
         .maybe_single()
         .execute()
@@ -103,8 +103,8 @@ async def chat(req: ChatRequest):
         "lead_name": lead_name,
         "lead_phone": lead_phone,
         "lead_email": lead_email,
-        "inquiry_message": prior.get("inquiry_message") or "",
-        "callback_preference": prior.get("callback_preference") or "",
+        "inquiry_message": "",
+        "callback_preference": "",
         "notification_preference": "",
         "notification_email": "",
         "account_email": "",

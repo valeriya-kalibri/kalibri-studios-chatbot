@@ -139,11 +139,12 @@ service_topic       — matched service name from services_offered, or ""
 lead_name           — collected during booking/talk_to_human flow
 lead_phone          — collected during booking/talk_to_human flow
 lead_email          — collected during booking/talk_to_human flow
-damage_description  — stores visitor's inquiry message (column rename to inquiry_message is a future migration)
+inquiry_message     — visitor's inquiry description
+callback_preference — 'callback' | 'booking' | ''
 lead_status         — 'new' | 'contacted' | 'closed' | 'lost'
 action_outcome      — 'booking_link_sent' | 'callback_requested'
 follow_up_status
-outcome             — 'contact_captured' | 'booking_link_sent' | 'abandoned'
+outcome             — 'contact_captured' | 'partial_contact' | 'booking_link_sent' | 'abandoned'
 timing              — 'business_hours' | 'after_hours'
 is_ongoing          bool
 notes
@@ -357,8 +358,8 @@ START
 **`log_to_supabase`**
 - Appends visitor message + assistant response to `chat_messages`
 - Upserts `chat_sessions`: create on first message, update on each subsequent one
-  - Writes: `inquiry_type`, `lead_name`, `lead_phone`, `lead_email`, `damage_description` (inquiry_message),
-    `action_outcome`, `outcome`, `is_ongoing`, `timing`
+  - Writes: `inquiry_type`, `lead_name`, `lead_phone`, `lead_email`, `inquiry_message`,
+    `callback_preference`, `action_outcome`, `outcome`, `is_ongoing`, `timing`
 - Appends to `chat_events`: `step_id`, `event_type`, `value`
 - Uses Supabase service role key — trusted backend, intentionally bypasses RLS
 
@@ -617,8 +618,7 @@ The full application is built and deployed. All planned features are complete.
 - Database → Supabase (all 9 migrations applied)
 
 **Known gaps / future work:**
-- SMS alerts: `sms_alert_number` column exists on profiles, but outbound SMS (Twilio) is not wired up. Email alerts are the active notification path.
-- `damage_description` column in `chat_sessions` stores `inquiry_message` — a rename migration (`inquiry_message`) is a future cleanup task.
+- SMS alerts: `sms_alert_number` column exists on profiles, but outbound SMS (Twilio) is not wired up. Email alerts (Resend) are the active notification path.
 
 ---
 
@@ -631,9 +631,8 @@ The full application is built and deployed. All planned features are complete.
 - `log_to_supabase` must **upsert** `chat_sessions` — not insert. Session is created on first message, updated on each subsequent one
 - `chat_events` is append-only — never update or delete rows
 - `booking_url` is **never hardcoded** — always from `profiles.booking_url` via `AgentState`
-- `inquiry_message` maps to the `damage_description` column in `chat_sessions` until a rename migration is written
 - `session_id` is always generated client-side in the widget — never assigned by the server
 - The agent must work for any business in any industry — never assume a vertical
 - Intents are: `about_company`, `service_inquiry`, `general_question`, `off_topic`, `booking`, `talk_to_human`, `booking_clicked` — do not use the old `rag_question` value
 - There is no `tools.py` in `chatbot/agent/` — all logic is in `nodes.py`
-- Lead notifications are email-only (SMTP via `_send_email_alert`). SMS is not wired up.
+- Lead notifications are email-only (Resend via `_send_email_alert`). SMS is not wired up.
