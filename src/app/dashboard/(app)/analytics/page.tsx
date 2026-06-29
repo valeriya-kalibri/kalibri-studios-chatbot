@@ -25,13 +25,11 @@ const INTENT_OPTS = [
     { key: "all",              label: "All" },
     { key: "about_company",    label: "About Us" },
     { key: "service_inquiry",  label: "Service Inquiry" },
-    { key: "booking",          label: "Booking" },
-    { key: "talk_to_human",    label: "Talk to Human" },
     { key: "general_question", label: "General" },
     { key: "off_topic",        label: "Off Topic" },
 ];
 
-const ALLOWED_INTENTS = new Set(["all", "about_company", "service_inquiry", "booking", "talk_to_human", "general_question", "off_topic"]);
+const ALLOWED_INTENTS = new Set(["all", "about_company", "service_inquiry", "general_question", "off_topic"]);
 
 export default async function AnalyticsPage({ searchParams }: PageProps) {
     const sp = (await searchParams) ?? {};
@@ -61,7 +59,11 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
         .limit(5000);
 
     if (intentFilter !== "all") {
-        q = q.eq("inquiry_type", intentFilter);
+        if (intentFilter === "service_inquiry") {
+            q = q.or("inquiry_type.eq.service_inquiry,service_topic.not.is.null");
+        } else {
+            q = q.eq("inquiry_type", intentFilter);
+        }
     }
 
     const { data, error } = await q;
@@ -90,12 +92,10 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
     // Conversion = any session where contact was captured
     const conversionRate = total > 0 ? (contactsCaptured / total) * 100 : 0;
 
-    // Intent breakdown
+    // Intent breakdown — topic intents only; booking/human actions are in the outcome cards
     const intentCounts: Record<string, number> = {
         about_company:    0,
         service_inquiry:  0,
-        booking:          0,
-        talk_to_human:    0,
         general_question: 0,
         off_topic:        0,
     };
@@ -116,12 +116,10 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
     // Intent breakdown rows (no service topic sub-rows — topics get their own section)
     type BreakdownRow = { key: string; label: string; count: number; icon: typeof Building2; color: string };
     const breakdownRows: BreakdownRow[] = [
-        { key: "about_company",    label: "About Us",        count: intentCounts["about_company"]    ?? 0, icon: Building2,     color: "bg-indigo-400" },
-        { key: "service_inquiry",  label: "Service Inquiry", count: intentCounts["service_inquiry"]  ?? 0, icon: Layers,        color: "bg-blue-500" },
-        { key: "booking",          label: "Booking",         count: intentCounts["booking"]          ?? 0, icon: Calendar,      color: "bg-emerald-500" },
-        { key: "talk_to_human",    label: "Talk to Human",   count: intentCounts["talk_to_human"]    ?? 0, icon: PhoneCall,     color: "bg-purple-500" },
-        { key: "general_question", label: "General Question",count: intentCounts["general_question"] ?? 0, icon: MessageCircle, color: "bg-slate-400" },
-        { key: "off_topic",        label: "Off Topic",       count: intentCounts["off_topic"]        ?? 0, icon: MessageSquare, color: "bg-amber-400" },
+        { key: "about_company",    label: "About Us",         count: intentCounts["about_company"]    ?? 0, icon: Building2,     color: "bg-indigo-400" },
+        { key: "service_inquiry",  label: "Service Inquiry",  count: intentCounts["service_inquiry"]  ?? 0, icon: Layers,        color: "bg-blue-500" },
+        { key: "general_question", label: "General Question", count: intentCounts["general_question"] ?? 0, icon: MessageCircle, color: "bg-slate-400" },
+        { key: "off_topic",        label: "Off Topic",        count: intentCounts["off_topic"]        ?? 0, icon: MessageSquare, color: "bg-amber-400" },
     ];
 
     function pct(n: number) {

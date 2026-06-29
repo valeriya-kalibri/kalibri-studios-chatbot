@@ -63,13 +63,18 @@ async def _extract_service_topic(query: str, services: list[str]) -> str:
     if not services:
         return ""
     services_list = "\n".join(f"- {s}" for s in services)
-    prompt = f"""Match this visitor query to the closest service from the list below.
-Reply with ONLY the exact service name from the list, or reply with "none" if no service clearly matches.
+    prompt = f"""A visitor asked a question. Does their question clearly and specifically ask about one of the services listed below?
 
 Services:
 {services_list}
 
-Query: {query}
+Visitor question: {query}
+
+Rules:
+- Only match if the visitor is explicitly asking about that exact service.
+- Do NOT match based on similarity, related topics, or adjacent concepts.
+- If the visitor mentions something that sounds related but is not one of the listed services, reply "none".
+- Reply with ONLY the exact service name from the list, or "none".
 
 Reply with the exact service name or "none":"""
     llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
@@ -176,12 +181,14 @@ async def classify_intent(state: AgentState) -> dict:
     history = _format_history(state.get("messages", [])[-6:])
     prompt = f"""Classify the user's message into exactly one of these categories and reply with ONLY the category name:
 
-- about_company    — questions about the business itself: who they are, their background, team, location, hours, policies, or anything describing the company as a whole
-- service_inquiry  — questions about specific services the business offers: what's included, how it works, pricing, which service fits their situation
+- about_company    — questions about the company as an entity: who they are, their story, team, location, hours, contact info, or general policies. NOT about any specific product or service they sell.
+- service_inquiry  — any question that mentions or asks about a specific service or product this business offers, even if phrased as "what is X?", "tell me about X", "do you offer X?", or "how does X work?" — if X is a service name, this is service_inquiry.
 - general_question — general AI/tech/knowledge question not specific to this business
 - off_topic        — unrelated topics: weather, sports, entertainment, personal questions
 - booking          — wants to book, schedule, or make an appointment/call, OR is currently providing their contact details (name, phone, email) as part of the booking process
 - talk_to_human    — wants to speak with a real person or get a callback, OR is currently providing their contact details in response to being asked for them
+
+Key rule: If the visitor's question references a specific service or product by name, always use service_inquiry — even if the phrasing sounds general. about_company is only for questions about the company itself, not about what it sells.
 
 Recent conversation:
 {history}
@@ -227,8 +234,11 @@ async def rag_search(state: AgentState) -> dict:
         print(f"[DB] knowledge_queries insert failed: {exc}")
         _log_error_event(state["session_id"], state["client_id"], "rag_search", f"knowledge_queries insert failed: {exc}")
 
-    service_topic = ""
-    if state.get("intent") == "service_inquiry":
+    # Extract service_topic for both service_inquiry and about_company — a visitor
+    # can ask "tell me about your chatbot" (about_company) and still be asking about a service.
+    # Preserve any topic already set from a prior turn.
+    service_topic = state.get("service_topic") or ""
+    if state.get("intent") in ("service_inquiry", "about_company") and not service_topic:
         services = state.get("services_offered") or []
         if services:
             try:
@@ -497,17 +507,26 @@ async def log_to_supabase(state: AgentState) -> dict:
     if action_outcome:
         session_data["action_outcome"] = action_outcome
 
+    # inquiry_type tracks the topic (what they asked about), not the action.
+    # booking/talk_to_human are actions — they should not overwrite a content intent.
+    _content_intents = {"about_company", "service_inquiry", "general_question", "off_topic"}
+    _action_intents = {"booking", "talk_to_human"}
+
     _outcome_rank = {"contact_captured": 4, "partial_contact": 3, "booking_link_sent": 2, "booking_confirmed": 2, "abandoned": 1}
     first_capture = False
     try:
-        prior = supabase.table("chat_sessions").select("outcome").eq("id", state["session_id"]).maybe_single().execute()
+        prior = supabase.table("chat_sessions").select("outcome,inquiry_type").eq("id", state["session_id"]).maybe_single().execute()
         prior_outcome = prior.data.get("outcome") if prior.data else None
+        prior_inquiry_type = prior.data.get("inquiry_type") if prior.data else None
         if prior_outcome == "contact_captured":
             first_capture = False
         elif contact_collected:
             first_capture = True
         if _outcome_rank.get(prior_outcome or "", 0) > _outcome_rank.get(outcome, 0):
             session_data["outcome"] = prior_outcome
+        # Preserve existing content intent — don't let action intents overwrite it
+        if intent in _action_intents and prior_inquiry_type in _content_intents:
+            session_data.pop("inquiry_type", None)
     except Exception:
         if contact_collected:
             first_capture = True

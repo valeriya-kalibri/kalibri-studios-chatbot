@@ -322,9 +322,13 @@ START
 - Returns one of: `about_company` | `service_inquiry` | `general_question` | `off_topic` | `booking` | `talk_to_human`
 - Special: if query is the literal string `__booking_link_clicked__`, returns `booking_clicked` without an LLM call
 - Written to `chat_sessions.inquiry_type` during logging
+- `about_company` = questions about the company as an entity (team, hours, location). NOT about specific services.
+- `service_inquiry` = any question that names or asks about a specific service/product, even phrased as "what is X?" or "tell me about X"
 
 **`rag_search`**
-- Extracts `service_topic` from query (matched against `services_offered`)
+- Extracts `service_topic` from query (matched against `services_offered`) for both `about_company` and `service_inquiry` intents
+- Preserves `service_topic` from prior turns — never clears it once set
+- `_extract_service_topic` only matches if the query explicitly names a service — no fuzzy/adjacent matching
 - Embeds `query` via OpenAI `text-embedding-3-small`
 - Calls `match_knowledge_chunks(embedding, client_id, top_k=5, threshold=0.5)`
 - Logs query + result count to `knowledge_queries`
@@ -360,7 +364,8 @@ START
 - Upserts `chat_sessions`: create on first message, update on each subsequent one
   - Writes: `inquiry_type`, `lead_name`, `lead_phone`, `lead_email`, `inquiry_message`,
     `callback_preference`, `action_outcome`, `outcome`, `is_ongoing`, `timing`
-- Outcome is **monotonically increasing** — reads prior outcome from DB before every upsert and never overwrites with a worse value. Priority: `contact_captured (4) > partial_contact (3) > booking_link_sent/booking_confirmed (2) > abandoned (1)`. This prevents a later turn (with a different intent classification) from resetting a captured lead back to `abandoned`.
+- Outcome is **monotonically increasing** — reads prior outcome from DB before every upsert and never overwrites with a worse value. Priority: `contact_captured (4) > partial_contact (3) > booking_link_sent/booking_confirmed (2) > abandoned (1)`.
+- `inquiry_type` tracks the **topic** (what they asked about), not the action. `booking` and `talk_to_human` intents do NOT overwrite an existing content intent (`about_company`, `service_inquiry`, `general_question`, `off_topic`). If a visitor asks about a service then requests a human, `inquiry_type` stays as the content intent; the action is tracked in `action_outcome`.
 - Appends to `chat_events`: `step_id`, `event_type`, `value`
 - Uses Supabase service role key — trusted backend, intentionally bypasses RLS
 
@@ -494,7 +499,10 @@ Session metadata, contact info captured, full transcript, outcome buttons, lead 
 Filtered view of sessions where contact info was captured.
 
 ### `/dashboard/analytics` — Analytics
-Charts and metrics: intent breakdown, outcome rates, volume over time.
+Charts and metrics: intent breakdown (topic intents only), outcome breakdown cards, service topic breakdown, volume over time.
+- Intent filter shows: All | About Us | Service Inquiry | General | Off Topic — topic intents only. Booking and Talk to Human are NOT in this filter; those are tracked in the outcome cards.
+- "Service Inquiry" filter uses `inquiry_type = 'service_inquiry' OR service_topic IS NOT NULL` — catches sessions where the topic intent was overwritten by a later action.
+- Chat log page "Talk to Human" filter uses `inquiry_type = 'talk_to_human' OR action_outcome = 'callback_requested'`.
 
 ### `/dashboard/settings` — Widget Settings
 Toggle widget on/off, primary color, logo upload, booking URL, notification email, business hours.
@@ -570,7 +578,7 @@ SMTP_FROM=                                 # Optional
 
 2. **`booking_url` from database only** — never in code. Loaded per request, passed through `AgentState`. DB default is the Kalibri HubSpot link.
 
-3. **5 intents** — `rag_question`, `general_question`, `off_topic`, `booking`, `talk_to_human`. Each has a distinct node path.
+3. **Intent = topic, action_outcome = action** — `inquiry_type` stores what the visitor asked about (`about_company`, `service_inquiry`, `general_question`, `off_topic`). `booking` and `talk_to_human` are actions tracked in `action_outcome` and `outcome` — they do not overwrite a content intent in `inquiry_type`.
 
 4. **Every path nudges toward action** — RAG closes with booking suggestion. General answers pivot to services. Off-topic redirects. Booking delivers link. Human flow collects info then offers both options.
 
@@ -641,5 +649,11 @@ The full application is built and deployed. All planned features are complete.
 - `RESEND_API_KEY` and `EMAIL_FROM` must be set in Railway env vars for email alerts to send
 - Do NOT add a `chat_sessions` read to `main.py` — `collect_contact_info` re-extracts all contact fields from full conversation history on every turn; a duplicate DB read is unnecessary and causes 500s for new sessions (no row exists yet)
 - `chat_sessions.outcome` valid values: `'contact_captured'` | `'partial_contact'` | `'booking_link_sent'` | `'abandoned'` — `partial_contact` means name was captured but phone/email were not
-- Dashboard lead counts include both `contact_captured` AND `partial_contact` — any session with a name is a lead. Do not filter leads to `contact_captured` only.
+- Dashboard lead counts and Analytics "Contacts Captured" are both based on `lead_name IS NOT NULL` — any session with a name is a lead. Do not filter to `outcome = 'contact_captured'` only.
 - Recent Activity "Lead captured" badge is based on `lead_name IS NOT NULL`, not on the `outcome` field — `outcome` can lag behind actual contact data due to intent reclassification on later turns.
+- Analytics service topic breakdown counts `service_topic` across ALL intent types. Shown as "Service Inquiries" section separate from intent breakdown.
+- Analytics outcome card labels: "Booking Opened" = booking link was clicked (`booking_confirmed`); "Link Sent, Not Clicked" = link was provided but not confirmed clicked (`booking_link_sent`).
+- Analytics intent filter is topic-only: About Us, Service Inquiry, General, Off Topic. Do NOT add Booking or Talk to Human back to this filter — those are in the outcome cards.
+- `inquiry_type` on `chat_sessions` is the topic intent and must never be overwritten by `booking` or `talk_to_human` if a content intent is already stored. Do not change this logic in `log_to_supabase`.
+- `service_topic` is extracted for both `about_company` and `service_inquiry` turns. Do not restrict it to `service_inquiry` only.
+- Next.js 16 uses `src/proxy.ts` as the middleware entry point, not `middleware.ts`. Do not create or restore `src/middleware.ts`.

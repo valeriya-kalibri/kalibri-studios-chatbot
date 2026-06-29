@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
     let response = NextResponse.next({
         request: { headers: request.headers },
     });
@@ -23,7 +23,18 @@ export async function middleware(request: NextRequest) {
         }
     );
 
-    await supabase.auth.getUser();
+    const { error } = await supabase.auth.getUser();
+
+    if (error?.code === "refresh_token_not_found") {
+        const loginUrl = new URL("/auth/login", request.url);
+        const redirect = NextResponse.redirect(loginUrl);
+        // Clear stale auth cookies
+        request.cookies.getAll().forEach(({ name }) => {
+            if (name.startsWith("sb-")) redirect.cookies.delete(name);
+        });
+        return redirect;
+    }
+
     return response;
 }
 

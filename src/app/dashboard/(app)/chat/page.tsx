@@ -13,6 +13,7 @@ type ChatSessionRow = {
     inquiry_type: string | null;
     service_topic: string | null;
     outcome: string | null;
+    action_outcome: string | null;
     follow_up_status: string | null;
     lead_name: string | null;
 };
@@ -95,11 +96,21 @@ export default async function ChatPage({
         (() => {
             let q = supabase
                 .from("chat_sessions")
-                .select("id, created_at, inquiry_type, service_topic, outcome, follow_up_status, lead_name")
+                .select("id, created_at, inquiry_type, service_topic, outcome, action_outcome, follow_up_status, lead_name")
                 .order("created_at", { ascending: false })
                 .limit(50);
 
-            if (type)    q = q.eq("inquiry_type", type);
+            if (type) {
+                if (type === "booking") {
+                    q = q.in("outcome", ["booking_link_sent", "booking_confirmed"]);
+                } else if (type === "talk_to_human") {
+                    q = q.or("inquiry_type.eq.talk_to_human,action_outcome.eq.callback_requested");
+                } else if (type === "service_inquiry") {
+                    q = q.or("inquiry_type.eq.service_inquiry,service_topic.not.is.null");
+                } else {
+                    q = q.eq("inquiry_type", type);
+                }
+            }
             if (service) q = q.eq("service_topic", service);
 
             const dateThreshold = getDateThreshold(date ?? null);

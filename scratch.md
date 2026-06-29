@@ -34,6 +34,19 @@ App is fully built and deployed. Focus is on testing and client onboarding. Dash
 - 2026-06-29: `log_to_supabase` outcome protection added — outcome can only ever move forward (contact_captured > partial_contact > booking_link_sent > abandoned). Fixes bug where later turns with a different intent classification would overwrite a good outcome back to `abandoned`.
 - 2026-06-29: Dashboard lead counts now include `partial_contact` alongside `contact_captured`. Follow-up query updated to match.
 - 2026-06-29: Recent Activity "Lead captured" badge now based on `lead_name IS NOT NULL`, not on `outcome` field — outcome field was unreliable for display purposes.
+- 2026-06-29: Analytics "Contacts Captured" and conversion rate now based on `lead_name IS NOT NULL` (same as dashboard). Follow-up query updated to match.
+- 2026-06-29: Analytics service topic breakdown now counts topics from ALL intent types (not just service_inquiry) — matches chat logs behavior. Shown as a separate "Service Inquiries" section above intent breakdown.
+- 2026-06-29: Analytics outcome card "Booking Link Sent" renamed to "Link Sent, Not Clicked" to distinguish from "Booking Opened" (clicked).
+- 2026-06-29: Help page Analytics entry updated to document Service Inquiries section and all outcome cards.
+- 2026-06-29: `_extract_service_topic` prompt tightened — only matches if query explicitly names a service; no fuzzy/adjacent matching. Fixes "AI Voice Agent" being tagged as "AI Chatbot".
+- 2026-06-29: `classify_intent` prompt clarified — `service_inquiry` = any question naming a specific service; `about_company` = company-as-entity only (team, hours, location, not products).
+- 2026-06-29: `rag_search` now extracts `service_topic` for both `about_company` AND `service_inquiry` turns. Also preserves existing `service_topic` from prior turns (never clears it mid-session).
+- 2026-06-29: `log_to_supabase` now preserves content intent — `booking`/`talk_to_human` intents do not overwrite an existing `inquiry_type` content value. Topic and action are tracked separately: `inquiry_type` = topic, `action_outcome` = action.
+- 2026-06-29: Analytics intent filter now shows topic intents only (About Us, Service Inquiry, General, Off Topic). Booking and Talk to Human removed — those are in the outcome breakdown cards.
+- 2026-06-29: Analytics "Service Inquiry" filter uses OR: `inquiry_type = 'service_inquiry' OR service_topic IS NOT NULL`.
+- 2026-06-29: Chat log "Talk to Human" filter uses OR: `inquiry_type = 'talk_to_human' OR action_outcome = 'callback_requested'`.
+- 2026-06-29: Chat log "Booking" filter uses: `outcome IN ('booking_link_sent', 'booking_confirmed')`.
+- 2026-06-29: Next.js 16 uses `src/proxy.ts` as middleware entry point. Do not create `src/middleware.ts` — it conflicts.
 
 ## What's Built
 **Next.js Frontend (Vercel)**
