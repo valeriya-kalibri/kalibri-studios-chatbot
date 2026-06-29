@@ -360,6 +360,7 @@ START
 - Upserts `chat_sessions`: create on first message, update on each subsequent one
   - Writes: `inquiry_type`, `lead_name`, `lead_phone`, `lead_email`, `inquiry_message`,
     `callback_preference`, `action_outcome`, `outcome`, `is_ongoing`, `timing`
+- Outcome is **monotonically increasing** — reads prior outcome from DB before every upsert and never overwrites with a worse value. Priority: `contact_captured (4) > partial_contact (3) > booking_link_sent/booking_confirmed (2) > abandoned (1)`. This prevents a later turn (with a different intent classification) from resetting a captured lead back to `abandoned`.
 - Appends to `chat_events`: `step_id`, `event_type`, `value`
 - Uses Supabase service role key — trusted backend, intentionally bypasses RLS
 
@@ -640,3 +641,5 @@ The full application is built and deployed. All planned features are complete.
 - `RESEND_API_KEY` and `EMAIL_FROM` must be set in Railway env vars for email alerts to send
 - Do NOT add a `chat_sessions` read to `main.py` — `collect_contact_info` re-extracts all contact fields from full conversation history on every turn; a duplicate DB read is unnecessary and causes 500s for new sessions (no row exists yet)
 - `chat_sessions.outcome` valid values: `'contact_captured'` | `'partial_contact'` | `'booking_link_sent'` | `'abandoned'` — `partial_contact` means name was captured but phone/email were not
+- Dashboard lead counts include both `contact_captured` AND `partial_contact` — any session with a name is a lead. Do not filter leads to `contact_captured` only.
+- Recent Activity "Lead captured" badge is based on `lead_name IS NOT NULL`, not on the `outcome` field — `outcome` can lag behind actual contact data due to intent reclassification on later turns.

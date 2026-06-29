@@ -1,5 +1,5 @@
 ## Current Direction
-App is fully built and deployed. Focus is on testing and client onboarding. All bugs from 2026-06-29 session resolved.
+App is fully built and deployed. Focus is on testing and client onboarding. Dashboard accuracy bugs fixed 2026-06-29 (session 2).
 
 ## Key Files
 - `chatbot/agent/nodes.py` — LangGraph node logic, most-edited Python file
@@ -31,6 +31,9 @@ App is fully built and deployed. Focus is on testing and client onboarding. All 
 - 2026-06-29: Added `partial_contact` outcome to `chat_sessions` — shows in dashboard when name captured but phone/email not yet given
 - 2026-06-29: Migration `20260510_cleanup_chat_sessions.sql` applied — added `callback_preference` column (was missing), confirmed `inquiry_message` exists, removed `damage_description` references everywhere
 - 2026-06-29: DO NOT add a `chat_sessions` read to `main.py` — caused 500s for all new visitors (no session row exists on first message). `collect_contact_info` re-extracts from conversation history, no DB read needed.
+- 2026-06-29: `log_to_supabase` outcome protection added — outcome can only ever move forward (contact_captured > partial_contact > booking_link_sent > abandoned). Fixes bug where later turns with a different intent classification would overwrite a good outcome back to `abandoned`.
+- 2026-06-29: Dashboard lead counts now include `partial_contact` alongside `contact_captured`. Follow-up query updated to match.
+- 2026-06-29: Recent Activity "Lead captured" badge now based on `lead_name IS NOT NULL`, not on `outcome` field — outcome field was unreliable for display purposes.
 
 ## What's Built
 **Next.js Frontend (Vercel)**
@@ -56,3 +59,6 @@ App is fully built and deployed. Focus is on testing and client onboarding. All 
 **What's NOT built / TODO**
 - Twilio SMS alerts (sms_alert_number column exists, SMS send not wired up)
 - End-to-end testing with real client widget key
+
+**Recent Additions**
+- 2026-06-29: Help tab added — `/dashboard/help` — accordion FAQ covering 13 topics

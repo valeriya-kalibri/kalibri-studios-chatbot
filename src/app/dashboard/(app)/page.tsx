@@ -84,17 +84,17 @@ export default async function DashboardPage() {
         const [todayRes, weekRes, allRes, recentRes, followUpRes] = await Promise.all([
             supabase
                 .from("chat_sessions")
-                .select("id, outcome")
+                .select("id, lead_name")
                 .eq("client_id", userId)
                 .gte("created_at", todayIso),
             supabase
                 .from("chat_sessions")
-                .select("id, outcome")
+                .select("id, lead_name")
                 .eq("client_id", userId)
                 .gte("created_at", weekAgo),
             supabase
                 .from("chat_sessions")
-                .select("id, outcome")
+                .select("id, lead_name")
                 .eq("client_id", userId),
             supabase
                 .from("chat_sessions")
@@ -106,13 +106,12 @@ export default async function DashboardPage() {
                 .from("chat_sessions")
                 .select("id, created_at, inquiry_type, lead_status, outcome, lead_name, action_outcome, follow_up_status")
                 .eq("client_id", userId)
-                .in("outcome", ["contact_captured", "partial_contact"])
+                .not("lead_name", "is", null)
                 .order("created_at", { ascending: false })
                 .limit(50),
         ]);
 
-        const isLead = (s: { outcome: string | null }) =>
-            s.outcome === "contact_captured" || s.outcome === "partial_contact";
+        const isLead = (s: { lead_name: string | null }) => !!s.lead_name;
 
         const todayData = todayRes.data ?? [];
         todaySessions = todayData.length;

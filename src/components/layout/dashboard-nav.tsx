@@ -29,6 +29,7 @@ export function DashboardNav({ isAdmin = false }: DashboardNavProps) {
         { href: "/dashboard/widget-install", label: "Widget" },
         { href: "/dashboard/knowledge", label: "Knowledge" },
         { href: "/dashboard/settings", label: "Settings" },
+        { href: "/dashboard/help", label: "Help" },
     ];
 
     return (
