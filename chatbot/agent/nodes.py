@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import re
@@ -115,7 +116,7 @@ def _send_email_alert(to_email: str, state: AgentState) -> None:
         msg["From"] = smtp_from
         msg["To"] = to_email
         msg.set_content(body)
-        with smtplib.SMTP(smtp_host, smtp_port) as server:
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
             server.starttls()
             server.login(smtp_user, smtp_pass)
             server.send_message(msg)
@@ -522,7 +523,7 @@ async def log_to_supabase(state: AgentState) -> dict:
             or ""
         )
         if notif_email and notif_pref in ("email", "both"):
-            _send_email_alert(notif_email, state)
+            await asyncio.to_thread(_send_email_alert, notif_email, state)
 
     try:
         supabase.table("chat_messages").insert([
