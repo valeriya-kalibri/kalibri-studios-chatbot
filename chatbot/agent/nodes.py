@@ -2,8 +2,6 @@ import asyncio
 import json
 import os
 import re
-import smtplib
-from email.message import EmailMessage
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
@@ -81,11 +79,13 @@ Reply with the exact service name or "none":"""
 
 
 def _send_email_alert(to_email: str, state: AgentState) -> None:
-    smtp_host = os.environ.get("SMTP_HOST")
-    smtp_port = int(os.environ.get("SMTP_PORT", "587"))
-    smtp_user = os.environ.get("SMTP_USER")
-    smtp_pass = os.environ.get("SMTP_PASSWORD")
-    smtp_from = os.environ.get("SMTP_FROM") or smtp_user or "noreply@example.com"
+    api_key = os.environ.get("RESEND_API_KEY")
+    if not api_key:
+        print("[EMAIL] Lead alert skipped — RESEND_API_KEY not set")
+        return
+
+    import resend
+    resend.api_key = api_key
 
     pref = state.get("callback_preference", "")
     name = state.get("lead_name") or "Unknown"
@@ -93,6 +93,7 @@ def _send_email_alert(to_email: str, state: AgentState) -> None:
     email = state.get("lead_email") or "—"
     inquiry = state.get("inquiry_message") or "—"
     biz = state.get("business_name") or "your chatbot"
+    email_from = os.environ.get("EMAIL_FROM") or "noreply@kalibristudios.ai"
     preference_label = "Callback" if pref == "callback" else "Booking" if pref == "booking" else "Not specified"
 
     subject = f"New lead: {name} — {preference_label}"
@@ -106,20 +107,13 @@ def _send_email_alert(to_email: str, state: AgentState) -> None:
         f"Log in to your dashboard to follow up."
     )
 
-    if not all([smtp_host, smtp_user, smtp_pass]):
-        print(f"[EMAIL] Lead alert → {to_email} (SMTP not configured — set SMTP_HOST, SMTP_USER, SMTP_PASSWORD)")
-        return
-
     try:
-        msg = EmailMessage()
-        msg["Subject"] = subject
-        msg["From"] = smtp_from
-        msg["To"] = to_email
-        msg.set_content(body)
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
-            server.starttls()
-            server.login(smtp_user, smtp_pass)
-            server.send_message(msg)
+        resend.Emails.send({
+            "from": email_from,
+            "to": [to_email],
+            "subject": subject,
+            "text": body,
+        })
         print(f"[EMAIL] Alert sent to {to_email}")
     except Exception as exc:
         print(f"[EMAIL] Failed to send alert: {exc}")
