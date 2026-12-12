@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!.env.local.example
 
 # vercel
 .vercel
@@ -46,5 +48,9 @@ chatbot/__pycache__/
 chatbot/**/__pycache__/
 *.pyc
 
-# internal docs
+# supabase cli
+supabase/.temp/
+
+# internal notes
 /docs
+scratch.md

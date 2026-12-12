@@ -617,16 +617,19 @@ SMTP_FROM=                                 # Optional
 
 ---
 
-## Build Status (as of 2026-06-29)
+## Build Status
 
-The full application is built and deployed. All planned features are complete.
+**Retired as of 2026-12-12.** All planned features were built and the platform ran in
+production; the hosted environments (Vercel, Railway, Supabase) have since been torn down.
+This repository is kept as a read-only reference. The code still runs locally against a
+fresh Supabase project — see `README.md`.
 
-**Deployed:**
-- Next.js app → Vercel (`https://k-ai.kalibristudios.ai`)
-- Python backend → Railway (`https://kalibri-studios-chatbot-production.up.railway.app`)
+Previously deployed:
+- Next.js app → Vercel
+- Python backend → Railway
 - Database → Supabase (10 migrations applied)
 
-**Known gaps / future work:**
+**Known gaps at retirement:**
 - SMS alerts: `sms_alert_number` column exists on profiles, but outbound SMS (Twilio) is not wired up. Email alerts (Resend) are the active notification path.
 
 ---
